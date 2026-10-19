@@ -26,6 +26,24 @@ public class RecipeSpecifications {
         return (root, query, cb) -> cb.equal(root.get("userId"), userId);
     }
 
+    /**
+     * Case-insensitive substring match on the title. LIKE wildcards in the input are escaped so
+     * "50%" means a literal percent sign, not "starts with 50".
+     *
+     * ponytail: lower(title) LIKE skips idx_recipes_title_trgm and scans; fine at hundreds of
+     * rows. Switch to a native ILIKE (or pg_trgm similarity for typo tolerance) when it isn't.
+     */
+    public static Specification<Recipe> titleContains(String q) {
+        return (root, query, cb) -> {
+            if (q == null || q.isBlank()) {
+                return null;
+            }
+            var escaped = q.trim().toLowerCase()
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            return cb.like(cb.lower(root.get("title")), "%" + escaped + "%", '\\');
+        };
+    }
+
     public static Specification<Recipe> hasCuisine(String cuisine) {
         return (root, query, cb) -> cuisine == null ? null : cb.equal(root.get("cuisine"), cuisine);
     }

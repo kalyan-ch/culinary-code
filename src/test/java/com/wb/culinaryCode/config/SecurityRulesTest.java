@@ -88,6 +88,16 @@ class SecurityRulesTest {
     }
 
     @Test
+    @DisplayName("meal plans are closed to anonymous callers, reads included")
+    void anonymousMayNotTouchMealPlans() throws Exception {
+        mockMvc.perform(get("/api/v1/meal-plans")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/meal-plans")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"x\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("asking for your own recipes without a session is rejected, not silently empty")
     void anonymousMayNotAskForMine() throws Exception {
         mockMvc.perform(get("/api/v1/recipe").param("mine", "true"))

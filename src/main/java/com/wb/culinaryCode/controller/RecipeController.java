@@ -49,9 +49,13 @@ public class RecipeController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** Defaults to everything the user can see; {@code mine=true} narrows it to their own. */
+    /**
+     * Defaults to everything the user can see; {@code mine=true} narrows it to their own.
+     * {@code q} matches anywhere in the title, ignoring case.
+     */
     @GetMapping
     public ResponseEntity<Page<RecipeDTO>> listRecipes(
+            @RequestParam(required = false) String q,
             @RequestParam(required = false) String cuisine,
             @RequestParam(required = false) String tag,
             @RequestParam(defaultValue = "false") boolean mine,
@@ -60,7 +64,7 @@ public class RecipeController {
         if (mine && user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to see your own recipes");
         }
-        return ResponseEntity.ok(recipeService.listRecipes(viewerId(user), cuisine, tag, mine, pageable));
+        return ResponseEntity.ok(recipeService.listRecipes(viewerId(user), q, cuisine, tag, mine, pageable));
     }
 
     @PostMapping("/create")

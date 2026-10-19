@@ -59,10 +59,11 @@ public class RecipeService {
                 .toList();
     }
 
-    public Page<RecipeDTO> listRecipes(UUID viewerId, String cuisine, String tag, boolean mineOnly,
+    public Page<RecipeDTO> listRecipes(UUID viewerId, String q, String cuisine, String tag, boolean mineOnly,
                                        Pageable pageable) {
         var spec = Specification.allOf(
                 mineOnly ? RecipeSpecifications.ownedBy(viewerId) : RecipeSpecifications.visibleTo(viewerId),
+                RecipeSpecifications.titleContains(q),
                 RecipeSpecifications.hasCuisine(cuisine),
                 RecipeSpecifications.hasTag(tag)
         );
@@ -141,8 +142,8 @@ public class RecipeService {
         return recipe;
     }
 
-    /** A null viewer is anonymous: published recipes only. */
-    private boolean isVisibleTo(Recipe recipe, UUID viewerId) {
+    /** A null viewer is anonymous: published recipes only. Shared with {@code MealPlanService}. */
+    static boolean isVisibleTo(Recipe recipe, UUID viewerId) {
         return recipe.isPublished() || (viewerId != null && recipe.getUserId().equals(viewerId));
     }
 

@@ -769,7 +769,7 @@ class RecipeServiceTest {
                     .thenReturn(new PageImpl<>(List.of(persistedRecipe()), pageable, 11));
 
             Page<com.wb.culinaryCode.model.recipe.rest.RecipeDTO> page =
-                    recipeService.listRecipes(USER_ID, "Italian", "quick", false, pageable);
+                    recipeService.listRecipes(USER_ID, "caprese", "Italian", "quick", false, pageable);
 
             assertThat(page.getTotalElements()).isEqualTo(11);
             assertThat(page.getNumber()).isEqualTo(2);
@@ -789,7 +789,7 @@ class RecipeServiceTest {
             when(recipeRepository.findAll(any(Specification.class), eq(pageable)))
                     .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-            var page = recipeService.listRecipes(USER_ID, null, null, false, pageable);
+            var page = recipeService.listRecipes(USER_ID, null, null, null, false, pageable);
 
             assertThat(page.getContent()).isEmpty();
             verify(recipeRepository).findAll(any(Specification.class), eq(pageable));

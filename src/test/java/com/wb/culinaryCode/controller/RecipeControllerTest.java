@@ -368,14 +368,26 @@ class RecipeControllerTest {
     @Test
     @DisplayName("GET / passes nulls when no filters are supplied")
     void listWithoutFiltersPassesNulls() throws Exception {
-        when(recipeService.listRecipes(any(), any(), any(), anyBoolean(), any(Pageable.class)))
+        when(recipeService.listRecipes(any(), any(), any(), any(), anyBoolean(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
 
         mockMvc.perform(get("/api/v1/recipe"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray());
 
-        verify(recipeService).listRecipes(eq(USER_ID), eq(null), eq(null), anyBoolean(), any(Pageable.class));
+        verify(recipeService).listRecipes(eq(USER_ID), eq(null), eq(null), eq(null), anyBoolean(), any(Pageable.class));
+    }
+
+    @Test
+    @DisplayName("GET / forwards q to the service")
+    void listForwardsQuery() throws Exception {
+        when(recipeService.listRecipes(any(), any(), any(), any(), anyBoolean(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+
+        mockMvc.perform(get("/api/v1/recipe").param("q", "chick"))
+                .andExpect(status().isOk());
+
+        verify(recipeService).listRecipes(eq(USER_ID), eq("chick"), eq(null), eq(null), anyBoolean(), any(Pageable.class));
     }
 
     @Test

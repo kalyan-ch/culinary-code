@@ -1,0 +1,95 @@
+Remaining work — updated 2026-09-01
+(previous snapshot was 2026-08-16 and had gone badly stale; most of what it listed
+as missing had already shipped. Re-checked against the code, not from memory.)
+
+Broken right now
+
+- ❌ Three dead links in the header nav: /recipe/import, /meal-plan and
+  /meal-plan/grocery-list all 404. Only seven routes exist. Either build them or
+  hide the menu items until they exist.
+
+Recipes
+
+- ✅ Create, read, update, delete, batch-by-ids, paginated listing
+- ✅ Filter by cuisine and by tag (RecipeSpecifications)
+- ✅ Ownership and published/private visibility
+- ✅ Search by title: GET /api/v1/recipe?q= (case-insensitive substring, 2026-10-17).
+  Doesn't use idx_recipes_title_trgm yet (lower() LIKE scans); fine at current size.
+- ❌ Difficulty is dead weight: the column and the DifficultyLevel enum are mapped on
+  Recipe, but the field is in no DTO and no create/update request, so it cannot be
+  set, read or filtered on. Either wire it through or drop it.
+- ❌ Favourite / unfavourite toggle — is_favorite column exists, not on the entity,
+  not in any DTO, no endpoint
+- ❌ Import from a URL — source_type / source_url / source_name columns exist, no
+  import logic anywhere. The nav already advertises this.
+
+Ingredients
+
+- ✅ GET /api/v1/ingredients — curated catalogue plus the caller's own
+- ✅ Typeahead picker in the recipe form, filling the default unit on pick
+- ❌ No ingredient CRUD. Users cannot rename or delete an ingredient they invented
+  by mistake, and a typo is now visible in their own picker forever.
+- ❌ Invented ingredients carry no category, so a future grocery list cannot
+  aisle-group them. Promoting a frequently used one into the curated set is a
+  manual migration for now.
+
+Tags
+
+- ✅ Listing, attach on create/edit, resolve-or-create, filter by tag
+
+Meal Planning
+
+- ❌ Entirely unbuilt. meal_plans and meal_plan_entries have existed since
+  V20260816220800; there is no entity, service or controller touching either.
+  Biggest unbuilt vertical, and grocery lists depend on it.
+
+Grocery Lists
+
+- ❌ Entirely unbuilt. grocery_lists, grocery_list_items and
+  grocery_list_item_sources exist, all unused. Needs manual list CRUD plus the
+  "generate from a meal plan" aggregation the ingredient catalogue was seeded for.
+
+Auth & Users
+
+- ✅ Register, login, /me, logout, BCrypt, session cookie
+- ✅ Google sign-in: provider columns, account linking on a verified email, the
+  redirect flow behind the frontend proxy
+- ✅ Ownership enforced on write, visibility on read
+- ⏳ Offering a password to a Google-created account after first sign-in. Settled as
+  decision #4 in AUTH_PLAN.md, never built — AuthService has only register and login.
+- ❌ Password reset and email verification. Never planned, but a hosted app with
+  real accounts needs both.
+- ⚠️ Google sign-in still needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in the
+  environment, and the redirect URI registered as
+  {frontend-origin}/api/login/oauth2/code/google.
+
+Frontend (culinary-code-ui)
+
+- ✅ Browse, search-by-filter, detail, create, edit, delete, login, register
+- ✅ Session context, middleware gating only the routes that write
+- ✅ Ingredient typeahead
+- ❌ Meal plan, grocery list and import pages (the dead nav links above)
+- ❌ No tests at all, and no test script in package.json
+- ⚠️ next build fails intermittently here (~40%) with ENOENT on .next artifacts.
+  Reproduced on a pristine checkout, so it is environmental rather than a code
+  problem, but it will make CI flaky when CI exists.
+
+Docs
+
+- ❌ README.md is materially wrong: claims Java 23 and Spring Boot 3.4.2 where
+  build.gradle says Java 25 and Boot 4.1. It also documents the old three-endpoint
+  API and a package layout with no security/, TagController or RecipeSpecifications.
+- ❌ AUTH_PLAN.md build order step 7 still says "Frontend — in progress". It landed
+  in bea00c9.
+- ❌ DEPLOYMENT.md is untracked. Worth committing: it carries the DATABASE_URL to
+  JDBC fix, which is not obvious and cost real time.
+- ✅ LOCAL_FIRST_PLAN.md is deliberately shelved, not stale.
+
+Infra / ops
+
+- ✅ Swagger UI (springdoc)
+- ✅ Dockerfile for Railway
+- ❌ Image upload for image_url — still a plain string field, no upload endpoint or
+  storage behind it
+- ❓ Whether the Railway and Vercel deploys were actually completed. The runbook
+  exists; nothing in either repo confirms the apps are live.
