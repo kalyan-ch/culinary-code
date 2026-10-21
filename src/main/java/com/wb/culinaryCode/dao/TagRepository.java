@@ -22,4 +22,7 @@ public interface TagRepository extends JpaRepository<Tag, UUID> {
     /** What the viewer may pick from or filter by: the curated set plus their own. */
     @Query("SELECT t FROM Tag t WHERE t.userId IS NULL OR t.userId = :viewerId")
     List<Tag> findVisibleTo(@Param("viewerId") UUID viewerId);
+
+    @Query("SELECT t.name FROM Tag t WHERE t.userId IS NULL")
+    List<String> findCommonNames();
 }

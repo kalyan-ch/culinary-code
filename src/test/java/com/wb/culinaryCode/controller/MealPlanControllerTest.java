@@ -5,7 +5,11 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanDetail;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryCreateRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryDTO;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryUpdateRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillResult;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.OffTargetDay;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSummary;
 import com.wb.culinaryCode.model.mealplan.MealType;
 import com.wb.culinaryCode.security.AuthUser;
@@ -80,7 +84,7 @@ class MealPlanControllerTest {
     }
 
     private static MealPlanEntryDTO entry() {
-        return new MealPlanEntryDTO(ENTRY_ID, MON, MealType.dinner, 4, null, RECIPE_ID, "Jollof Rice", true);
+        return new MealPlanEntryDTO(ENTRY_ID, MON, MealType.dinner, 4, null, RECIPE_ID, "Jollof Rice", true, null);
     }
 
     private static MealPlanDetail detail() {
@@ -236,5 +240,73 @@ class MealPlanControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Entry not found"));
         verify(service, never()).deletePlan(any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /{id}/fill with no body or {} fills dinners over the whole plan and returns 200")
+    void fillDefaults() throws Exception {
+        var result = new MealPlanFillResult(5, List.of(new MealPlanSlot(MON, MealType.dinner)), 0, List.of());
+        when(service.fillPlan(PLAN_ID, MealPlanFillRequest.DEFAULTS, USER_ID)).thenReturn(result);
+
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(5))
+                .andExpect(jsonPath("$.unfilled[0].plannedDate").value("2026-10-12"))
+                .andExpect(jsonPath("$.unfilled[0].mealType").value("dinner"));
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(5));
+    }
+
+    @Test
+    @DisplayName("POST /{id}/fill passes every field through")
+    void fillPassesFields() throws Exception {
+        var request = new MealPlanFillRequest(List.of(MealType.breakfast, MealType.snack), MON, MON.plusDays(2),
+                true, "quick", "Italian", 30, 2000);
+        when(service.fillPlan(PLAN_ID, request, USER_ID)).thenReturn(new MealPlanFillResult(0, List.of(), 3, List.of(new OffTargetDay(MON, 1500))));
+
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealTypes\":[\"breakfast\",\"snack\"],\"from\":\"2026-10-12\",\"to\":\"2026-10-14\","
+                                + "\"includePublished\":true,\"tag\":\"quick\",\"cuisine\":\"Italian\",\"maxTotalMinutes\":30,"
+                                + "\"dailyKcalTarget\":2000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(0))
+                .andExpect(jsonPath("$.unfilled").isEmpty())
+                .andExpect(jsonPath("$.excludedIncomplete").value(3))
+                .andExpect(jsonPath("$.offTarget[0].plannedDate").value("2026-10-12"))
+                .andExpect(jsonPath("$.offTarget[0].kcal").value(1500));
+    }
+
+    @Test
+    @DisplayName("POST /{id}/fill: empty mealTypes, non-positive maxTotalMinutes or a bad mealType is a 400")
+    void fillValidation400() throws Exception {
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealTypes\":[],\"maxTotalMinutes\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.mealTypes").exists())
+                .andExpect(jsonPath("$.errors.maxTotalMinutes").exists());
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mealTypes\":[\"DINNER\"]}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("POST /{id}/fill surfaces the service's 404 and 400 as {message}")
+    void fillErrors() throws Exception {
+        var foreign = UUID.randomUUID();
+        when(service.fillPlan(foreign, MealPlanFillRequest.DEFAULTS, USER_ID))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Meal plan not found"));
+        when(service.fillPlan(eq(PLAN_ID), any(MealPlanFillRequest.class), eq(USER_ID)))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "'to' must be on or after 'from'"));
+
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", foreign))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Meal plan not found"));
+        mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"from\":\"2026-10-14\",\"to\":\"2026-10-12\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("'to' must be on or after 'from'"));
     }
 }

@@ -3,12 +3,19 @@ package com.wb.culinaryCode.controller;
 import com.wb.culinaryCode.controller.advice.GlobalExceptionHandler;
 import com.wb.culinaryCode.exception.RecipeNotFoundException;
 import com.wb.culinaryCode.model.recipe.rest.IngredientsDTO;
+import com.wb.culinaryCode.model.recipe.rest.NutritionDTOs.Nutrients;
+import com.wb.culinaryCode.model.recipe.rest.NutritionDTOs.RecipeNutrition;
+import com.wb.culinaryCode.model.recipe.rest.NutritionDTOs.Unresolved;
 import com.wb.culinaryCode.model.recipe.rest.RecipeCreateRequest;
 import com.wb.culinaryCode.model.recipe.rest.RecipeDTO;
 import com.wb.culinaryCode.model.recipe.rest.RecipeDetailDTO;
+import com.wb.culinaryCode.model.recipe.rest.RecipeImportDTOs.DraftIngredient;
+import com.wb.culinaryCode.model.recipe.rest.RecipeImportDTOs.DraftStep;
+import com.wb.culinaryCode.model.recipe.rest.RecipeImportDTOs.RecipeImportDraft;
 import com.wb.culinaryCode.model.recipe.rest.RecipeStepDTO;
 import com.wb.culinaryCode.model.recipe.rest.RecipeUpdateRequest;
 import com.wb.culinaryCode.security.AuthUser;
+import com.wb.culinaryCode.service.RecipeImportService;
 import com.wb.culinaryCode.service.RecipeService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +30,9 @@ import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
@@ -71,11 +80,13 @@ class RecipeControllerTest {
             new AuthUser(USER_ID, "alice@example.com", "Alice Baker", "hash");
 
     private RecipeService recipeService;
+    private RecipeImportService recipeImportService;
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
         recipeService = mock(RecipeService.class);
+        recipeImportService = mock(RecipeImportService.class);
 
         // standaloneSetup has no security filter chain, so the principal the controller reads
         // via @AuthenticationPrincipal has to be put in place directly.
@@ -85,7 +96,7 @@ class RecipeControllerTest {
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
 
-        mockMvc = MockMvcBuilders.standaloneSetup(new RecipeController(recipeService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new RecipeController(recipeService, recipeImportService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver(),
@@ -169,6 +180,27 @@ class RecipeControllerTest {
                 .andExpect(jsonPath("$.steps[0].instruction").value("Slice the tomatoes."))
                 .andExpect(jsonPath("$.tags[0]").value("quick"))
                 .andExpect(jsonPath("$.tags[1]").value("vegetarian"));
+    }
+
+    @Test
+    @DisplayName("GET /{id} returns nutrition in the contract's shape")
+    void getByIdReturnsNutrition() throws Exception {
+        var nutrients = new Nutrients(new BigDecimal("189"), new BigDecimal("8.3"), BigDecimal.ZERO,
+                new BigDecimal("4.8"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("12"));
+        var detail = detailDto();
+        detail.setNutrition(new RecipeNutrition(nutrients, nutrients, false,
+                List.of(new Unresolved("basil", "no_quantity")), List.of("salt")));
+        when(recipeService.getRecipeById(RECIPE_ID, USER_ID)).thenReturn(Optional.of(detail));
+
+        mockMvc.perform(get("/api/v1/recipe/{id}", RECIPE_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nutrition.perServing.kcal").value(189))
+                .andExpect(jsonPath("$.nutrition.perServing.proteinG").value(8.3))
+                .andExpect(jsonPath("$.nutrition.total.sodiumMg").value(12))
+                .andExpect(jsonPath("$.nutrition.complete").value(false))
+                .andExpect(jsonPath("$.nutrition.unresolved[0].ingredient").value("basil"))
+                .andExpect(jsonPath("$.nutrition.unresolved[0].reason").value("no_quantity"))
+                .andExpect(jsonPath("$.nutrition.notCounted[0]").value("salt"));
     }
 
     @Test
@@ -481,6 +513,67 @@ class RecipeControllerTest {
                 .getContentAsString();
 
         assertThat(body).doesNotContain("numeric field overflow");
+    }
+
+    @Test
+    @DisplayName("POST /import returns the draft for the signed-in user")
+    void importReturnsDraft() throws Exception {
+        var draft = new RecipeImportDraft("Soup", null, 4, null, null, null, null,
+                List.of(new DraftIngredient("salt", new BigDecimal("0.5"), "tsp", null, "½ tsp salt")),
+                List.of(new DraftStep("Simmer.")), List.of("dinner"), "https://example.com/soup", "Example",
+                null, List.of());
+        when(recipeImportService.importRecipe("https://example.com/soup", USER_ID)).thenReturn(draft);
+
+        mockMvc.perform(post("/api/v1/recipe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://example.com/soup\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Soup"))
+                .andExpect(jsonPath("$.ingredients[0].rawText").value("½ tsp salt"))
+                .andExpect(jsonPath("$.tags[0]").value("dinner"))
+                .andExpect(jsonPath("$.sourceName").value("Example"));
+    }
+
+    @Test
+    @DisplayName("POST /import with a blank url is a 400 naming the field")
+    void importRejectsBlankUrl() throws Exception {
+        mockMvc.perform(post("/api/v1/recipe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.url").exists());
+
+        verify(recipeImportService, never()).importRecipe(any(), any());
+    }
+
+    @Test
+    @DisplayName("POST /import passes the service's 422 and 502 through in the {message} shape")
+    void importErrorsKeepMessageShape() throws Exception {
+        when(recipeImportService.importRecipe(eq("https://example.com/article"), eq(USER_ID)))
+                .thenThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, "No recipe found on that page"));
+        when(recipeImportService.importRecipe(eq("https://example.com/blocked"), eq(USER_ID)))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "That site blocked the import"));
+
+        mockMvc.perform(post("/api/v1/recipe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://example.com/article\"}"))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("No recipe found on that page"));
+        mockMvc.perform(post("/api/v1/recipe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://example.com/blocked\"}"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value("That site blocked the import"));
+    }
+
+    @Test
+    @DisplayName("create rejects a non-http sourceUrl, which the detail page would render as a link")
+    void createRejectsScriptSourceUrl() throws Exception {
+        mockMvc.perform(post("/api/v1/recipe/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(validCreateRequest().sourceUrl("javascript:alert(1)").build())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.sourceUrl").exists());
     }
 
     @Test

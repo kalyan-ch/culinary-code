@@ -3,8 +3,11 @@ package com.wb.culinaryCode.controller;
 import com.wb.culinaryCode.model.recipe.rest.RecipeCreateRequest;
 import com.wb.culinaryCode.model.recipe.rest.RecipeDTO;
 import com.wb.culinaryCode.model.recipe.rest.RecipeDetailDTO;
+import com.wb.culinaryCode.model.recipe.rest.RecipeImportDTOs.RecipeImportDraft;
+import com.wb.culinaryCode.model.recipe.rest.RecipeImportDTOs.RecipeImportRequest;
 import com.wb.culinaryCode.model.recipe.rest.RecipeUpdateRequest;
 import com.wb.culinaryCode.security.AuthUser;
+import com.wb.culinaryCode.service.RecipeImportService;
 import com.wb.culinaryCode.service.RecipeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +43,7 @@ import java.util.UUID;
 public class RecipeController {
 
     private final RecipeService recipeService;
+    private final RecipeImportService recipeImportService;
 
     @GetMapping("/{recipeId}")
     public ResponseEntity<RecipeDetailDTO> getRecipeById(@PathVariable UUID recipeId,
@@ -72,6 +76,13 @@ public class RecipeController {
                                                         @AuthenticationPrincipal AuthUser user) {
         var created = recipeService.createRecipe(request, user.id());
         return ResponseEntity.created(URI.create("/api/v1/recipe/" + created.getId())).body(created);
+    }
+
+    /** Reads a recipe page into a draft for the form. Saves nothing; the form saves via /create. */
+    @PostMapping("/import")
+    public ResponseEntity<RecipeImportDraft> importRecipe(@Valid @RequestBody RecipeImportRequest request,
+                                                          @AuthenticationPrincipal AuthUser user) {
+        return ResponseEntity.ok(recipeImportService.importRecipe(request.url(), user.id()));
     }
 
     @PutMapping("/{recipeId}")

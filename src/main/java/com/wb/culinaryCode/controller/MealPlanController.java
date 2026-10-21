@@ -4,6 +4,8 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanDetail;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryCreateRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryDTO;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryUpdateRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillResult;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSummary;
 import com.wb.culinaryCode.security.AuthUser;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Every route needs a session ({@code SecurityConfig}), so {@code user} is never null here. */
@@ -68,6 +71,15 @@ public class MealPlanController {
                                                      @Valid @RequestBody MealPlanEntryCreateRequest request,
                                                      @AuthenticationPrincipal AuthUser user) {
         return ResponseEntity.status(HttpStatus.CREATED).body(mealPlanService.addEntry(planId, request, user.id()));
+    }
+
+    /** The body is optional; no body means the defaults (fill every dinner in the plan). */
+    @PostMapping("/{planId}/fill")
+    public MealPlanFillResult fillPlan(@PathVariable UUID planId,
+                                       @Valid @RequestBody(required = false) MealPlanFillRequest request,
+                                       @AuthenticationPrincipal AuthUser user) {
+        return mealPlanService.fillPlan(planId, Objects.requireNonNullElse(request, MealPlanFillRequest.DEFAULTS),
+                user.id());
     }
 
     @PutMapping("/{planId}/entries/{entryId}")

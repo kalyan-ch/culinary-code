@@ -38,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -201,6 +202,30 @@ class RecipeServiceTest {
             assertThat(saved.getCuisine()).isEqualTo("Nigerian");
             assertThat(saved.getImageUrl()).isEqualTo("https://example.com/jollof.jpg");
             assertThat(saved.getSourceType()).isEqualTo(RecipeSourceType.manual);
+        }
+
+        @Test
+        @DisplayName("a sourceUrl stamps the recipe imported, keeps the source and each line's raw text")
+        void importedRecipe() {
+            echoSave();
+            when(ingredientRepository.findCommonByName("salt")).thenReturn(Optional.of(storedIngredient("salt")));
+            var line = ingredient("salt", "0.5", "tsp", null);
+            line.setRawText("½ tsp salt");
+
+            var result = recipeService.createRecipe(createRequest()
+                    .sourceUrl("https://example.com/soup")
+                    .sourceName("Example")
+                    .ingredients(List.of(line))
+                    .build(), USER_ID);
+
+            verify(recipeRepository).save(recipeCaptor.capture());
+            var saved = recipeCaptor.getValue();
+            assertThat(saved.getSourceType()).isEqualTo(RecipeSourceType.imported);
+            assertThat(saved.getSourceUrl()).isEqualTo("https://example.com/soup");
+            assertThat(saved.getSourceName()).isEqualTo("Example");
+            assertThat(saved.getRecipeIngredients().getFirst().getRawText()).isEqualTo("½ tsp salt");
+            assertThat(result.getSourceName()).isEqualTo("Example");
+            assertThat(result.getIngredients().getFirst().getRawText()).isEqualTo("½ tsp salt");
         }
 
         @Test
@@ -501,6 +526,24 @@ class RecipeServiceTest {
                     .hasMessageContaining(RECIPE_ID.toString());
 
             verify(recipeRepository, never()).save(any(Recipe.class));
+        }
+
+        @Test
+        @DisplayName("leaves the import source alone: editing doesn't change where a recipe came from")
+        void keepsSource() {
+            var existing = persistedRecipe();
+            existing.setSourceType(RecipeSourceType.imported);
+            existing.setSourceUrl("https://example.com/caprese");
+            existing.setSourceName("Example");
+            when(recipeRepository.findById(RECIPE_ID)).thenReturn(Optional.of(existing));
+            when(recipeRepository.saveAndFlush(any(Recipe.class))).thenAnswer(inv -> inv.getArgument(0));
+            echoSave();
+
+            recipeService.updateRecipe(RECIPE_ID, updateRequest().build(), USER_ID);
+
+            assertThat(existing.getSourceType()).isEqualTo(RecipeSourceType.imported);
+            assertThat(existing.getSourceUrl()).isEqualTo("https://example.com/caprese");
+            assertThat(existing.getSourceName()).isEqualTo("Example");
         }
 
         @Test

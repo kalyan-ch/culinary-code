@@ -1,0 +1,288 @@
+ingredient,default_unit,fdc_id,usda_description,protein_g,fat_g,carbs_g,kcal,fibre_g,sodium_mg,sat_fat_g,sugars_g,grams_per_ml,grams_per_piece,portion_used,flags,atwater_override,note
+onion,each,170000,"Onions, raw",1.1,0.1,9.34,40,1.7,4,0.04,4.24,0.676,110,"medium (2-1/2"" dia)",,,
+red onion,each,170000,"Onions, raw",1.1,0.1,9.34,40,1.7,4,0.04,4.24,0.676,110,"medium (2-1/2"" dia)",proxy,,proxy: no red onion in SR Legacy
+spring onion,each,170005,"Onions, spring or scallions (includes tops and bulb), raw",1.83,0.19,7.34,32,2.6,16,0.03,2.33,0.423,15,"medium (4-1/8"" long)",,,
+shallot,each,170499,"Shallots, raw",2.5,0.1,16.8,72,3.2,12,0.02,7.87,0.676,30,manual,,,estimate
+garlic,clove,169230,"Garlic, raw",6.36,0.5,33.06,149,2.1,17,0.09,1,0.575,3,clove,,,
+ginger,g,169231,"Ginger root, raw",1.82,0.75,17.77,80,2,13,0.2,1.7,0.406,,,,,
+potato,each,170026,"Potatoes, flesh and skin, raw",2.05,0.09,17.49,77,2.1,6,0.03,0.82,0.634,213,"Potato medium (2-1/4"" to 3-1/4"" dia)",,,
+sweet potato,each,168482,"Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)",1.57,0.05,20.12,86,3,55,0.02,4.18,0.562,130,manual,,,USDA 5in sweet potato
+yam,g,170071,"Yam, raw",1.53,0.17,27.88,118,4.1,9,0.04,0.5,0.634,,,,,
+cassava,g,169985,"Cassava, raw",1.36,0.28,38.06,160,1.8,14,0.07,1.7,0.871,,,,,
+plantain,each,169130,"Plantains, yellow, raw",1.3,0.35,31.89,122,1.7,4,0,17.51,0.626,270,manual,,,USDA 1 plantain
+carrot,each,170393,"Carrots, raw",0.93,0.24,9.58,41,2.8,69,0.03,4.74,0.541,61,medium,,,
+beetroot,each,169145,"Beets, raw",1.61,0.17,9.56,43,2.8,78,0.03,6.76,0.575,82,manual,,,USDA 2in beet
+parsnip,each,170417,"Parsnips, raw",1.2,0.3,17.99,75,4.9,10,0.05,4.8,0.562,150,manual,,,estimate
+turnip,each,170465,"Turnips, raw",0.9,0.1,6.43,28,1.8,67,0.01,3.8,0.549,122,medium,,,
+radish,each,169276,"Radishes, raw",0.68,0.1,3.4,16,1.6,39,0.03,1.86,0.49,4.5,"medium (3/4"" to 1"" dia)",,,
+tomato,each,170457,"Tomatoes, red, ripe, raw, year round average",0.88,0.2,3.89,18,1.2,5,0.03,2.63,0.63,123,"medium whole (2-3/5"" dia)",,,
+cherry tomato,g,170457,"Tomatoes, red, ripe, raw, year round average",0.88,0.2,3.89,18,1.2,5,0.03,2.63,0.63,,,,,
+bell pepper,each,170108,"Peppers, sweet, red, raw",0.99,0.3,6.03,26,2.1,4,0.06,4.2,0.629,119,"medium (approx 2-3/4"" long, 2-1/2 dia.)",,,
+chilli,each,170106,"Peppers, hot chili, red, raw",1.87,0.44,8.81,40,1.5,9,0.04,5.3,0.634,45,pepper,,,
+scotch bonnet,each,170106,"Peppers, hot chili, red, raw",1.87,0.44,8.81,40,1.5,9,0.04,5.3,0.634,10,manual,proxy,,proxy; piece weight estimated
+jalapeno,each,168576,"Peppers, jalapeno, raw",0.91,0.37,6.5,29,2.8,3,0.09,4.12,0.38,14,pepper,,,
+cucumber,each,168409,"Cucumber, with peel, raw",0.65,0.11,3.63,15,0.5,2,0.04,1.67,0.44,301,manual,,,USDA 1 cucumber
+courgette,each,169291,"Squash, summer, zucchini, includes skin, raw",1.21,0.32,3.11,17,1,8,0.08,2.5,0.524,196,medium,,,
+aubergine,each,169228,"Eggplant, raw",0.98,0.18,5.88,25,3,2,0.03,3.53,0.347,458,"eggplant, peeled (yield from 1-1/4 lb)",,,
+okra,g,169260,"Okra, raw",1.93,0.19,7.45,33,3.2,7,0.03,1.48,0.423,,,,,
+mushroom,g,169251,"Mushrooms, white, raw",3.09,0.34,3.26,22,1,5,0.05,1.98,0.296,,,,,
+broccoli,g,170379,"Broccoli, raw",2.82,0.37,6.64,34,2.6,33,0.11,1.7,0.385,,,,,
+cauliflower,g,169986,"Cauliflower, raw",1.92,0.28,4.97,25,2,30,0.13,1.91,0.452,,,,,
+cabbage,g,169975,"Cabbage, raw",1.28,0.1,5.8,25,2.5,18,0.03,3.2,0.376,,,,,
+spinach,g,168462,"Spinach, raw",2.86,0.39,3.63,23,2.2,79,0.06,0.42,0.127,,,,,
+kale,g,168421,"Kale, raw",2.92,1.49,4.42,35,4.1,53,0.18,0.99,0.089,,,,,
+lettuce,each,169248,"Lettuce, iceberg (includes crisphead types), raw",0.9,0.14,2.97,14,1.2,10,0.02,1.97,0.304,539,"head, medium (6"" dia)",,,
+pak choi,g,170390,"Cabbage, chinese (pak-choi), raw",1.5,0.2,2.18,13,1,65,0.03,1.18,0.296,,,,,
+bean sprouts,g,169957,"Mung beans, mature seeds, sprouted, raw",3.04,0.18,5.94,30,1.8,6,0.05,4.13,0.44,,,,,
+green beans,g,169961,"Beans, snap, green, raw",1.83,0.22,6.97,31,2.7,6,0.05,3.26,0.423,,,,,
+peas,g,170419,"Peas, green, raw",5.42,0.4,14.45,81,5.7,5,0.07,5.67,0.613,,,,,
+sweetcorn,g,169998,"Corn, sweet, yellow, raw",3.27,1.35,18.7,86,2,15,0.33,6.26,0.613,,,,,
+leek,each,169246,"Leeks, (bulb and lower leaf-portion), raw",1.5,0.3,14.15,61,1.8,20,0.04,3.9,0.376,89,manual,,,USDA 1 leek
+celery,stalk,169988,"Celery, raw",0.69,0.17,2.97,14,1.6,80,0.04,1.34,0.507,64,"stalk, large (11""-12"" long)",,,
+fennel,each,169385,"Fennel, bulb, raw",1.24,0.2,7.3,31,3.1,52,0.09,3.93,0.368,234,manual,,,USDA 1 bulb
+asparagus,g,168389,"Asparagus, raw",2.2,0.12,3.88,20,2.1,2,0.04,1.88,0.566,,,,,
+brussels sprouts,g,170383,"Brussels sprouts, raw",3.38,0.3,8.95,43,3.8,25,0.06,2.2,0.372,,,,,
+butternut squash,g,169295,"Squash, winter, butternut, raw",1,0.1,11.69,45,2,4,0.02,2.2,0.592,,,,,
+pumpkin,g,168448,"Pumpkin, raw",1,0.1,6.5,26,0.5,1,0.05,2.76,0.49,,,,,
+avocado,each,171705,"Avocados, raw, all commercial varieties",2,14.66,8.53,160,6.7,7,2.13,0.66,0.634,201,manual,,,USDA 1 avocado
+lemon,each,167746,"Lemons, raw, without peel",1.1,0.3,9.32,29,2.8,2,0.04,2.5,0.896,58,"fruit (2-1/8"" dia)",,,
+lime,each,168155,"Limes, raw",0.7,0.2,10.54,30,2.8,2,0.02,1.69,,67,"fruit (2"" dia)",,low-energy fruit; small absolute gap,
+orange,each,169097,"Oranges, raw, all commercial varieties",0.94,0.12,11.75,47,2.4,0,0.01,9.35,0.761,131,"fruit (2-5/8"" dia)",,,
+apple,each,171688,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",0.26,0.17,13.81,52,2.4,1,0.03,10.39,0.528,182,"medium (3"" dia)",,,
+banana,each,173944,"Bananas, raw",1.09,0.33,22.84,89,2.6,1,0.11,12.23,0.951,118,"medium (7"" to 7-7/8"" long)",,,
+mango,each,169910,"Mangos, raw",0.82,0.38,14.98,60,1.6,1,0.09,13.66,0.697,336,fruit without refuse,,,
+pineapple,each,169124,"Pineapple, raw, all varieties",0.54,0.12,13.12,50,1.4,1,0.01,9.85,0.697,905,fruit,,,
+pomegranate,each,169134,"Pomegranates, raw",1.67,1.17,18.7,83,4,3,0.12,13.67,0.735,282,manual,,,USDA 1 pomegranate
+dates,g,168191,"Dates, medjool",1.81,0.15,74.97,277,6.7,1,,66.47,,,,,,
+raisins,g,168165,"Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",3.3,0.25,79.32,299,4.5,26,0.09,65.18,0.697,,,,,
+coconut,each,170169,"Nuts, coconut meat, raw",3.33,33.49,15.23,354,9,20,29.7,6.23,0.338,397,medium,,,
+basil,g,172232,"Basil, fresh",3.15,0.64,2.65,23,1.6,4,0.04,0.3,0.179,,,,,
+thai basil,g,172232,"Basil, fresh",3.15,0.64,2.65,23,1.6,4,0.04,0.3,0.179,,,proxy,,proxy
+coriander,g,169997,"Coriander (cilantro) leaves, raw",2.13,0.52,3.67,23,2.8,46,0.01,0.87,0.068,,,,,
+parsley,g,170416,"Parsley, fresh",2.97,0.79,6.33,36,3.3,56,0.13,0.85,0.257,,,,,
+mint,g,173475,"Spearmint, fresh",3.29,0.73,8.41,44,6.8,30,0.19,,0.385,,,,,
+dill,g,172233,"Dill weed, fresh",3.46,1.12,7.02,43,2.1,61,0.06,,0.038,,,,,
+chives,g,169994,"Chives, raw",3.27,0.73,4.35,30,2.5,3,0.15,1.85,0.203,,,,,
+sage,g,170935,"Spices, sage, ground",10.63,12.75,60.73,315,40.3,11,7.03,1.71,0.142,,,proxy,,proxy: dried sage; fresh is about a third of the kcal
+rosemary,g,173473,"Rosemary, fresh",3.31,5.86,20.7,131,14.1,26,2.84,,0.142,,,,,
+thyme,g,173470,"Thyme, fresh",5.56,1.68,24.45,101,14,9,0.47,,0.162,,,,,
+curry leaves,g,172232,"Basil, fresh",3.15,0.64,2.65,23,1.6,4,0.04,0.3,0.179,,,proxy,,proxy: used in small amounts
+lemongrass,stalk,168573,"Lemon grass (citronella), raw",1.82,0.49,25.31,99,,6,0.12,,0.283,20,manual,,,estimate
+galangal,g,169231,"Ginger root, raw",1.82,0.75,17.77,80,2,13,0.2,1.7,0.406,,,proxy,,proxy
+kaffir lime leaves,each,172232,"Basil, fresh",3.15,0.64,2.65,23,1.6,4,0.04,0.3,0.179,0.2,manual,proxy,,proxy; piece weight estimated
+chicken breast,each,171077,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",22.5,2.62,0,120,0,45,0.56,0,,175,manual,,,"estimate, one skinless breast"
+chicken thigh,each,173627,"Chicken, broilers or fryers, dark meat, thigh, meat only, raw",19.66,4.12,0,121,0,95,1.1,0,,149,thigh without skin,,,
+whole chicken,each,171447,"Chicken, broilers or fryers, meat and skin, raw",18.6,15.06,0,215,0,70,4.31,0,,920,manual,,,"USDA half chicken x2, edible meat and skin"
+chicken wings,g,172390,"Chicken, broilers or fryers, wing, meat and skin, raw",17.52,12.85,0,191,0,84,3.54,0,,,,,,
+beef mince,g,174036,"Beef, ground, 80% lean meat / 20% fat, raw",17.17,20,0,254,0,66,7.58,0,,,,,,
+beef steak,g,168726,"Beef, top sirloin, steak, separable lean and fat, trimmed to 1/8"" fat, all grades, raw",20.3,12.71,0,201,0,52,5.13,0,,,,,,
+stewing beef,g,171206,"Beef, chuck for stew, separable lean and fat, all grades, raw",21.75,4.48,0.16,128,0,80,1.86,0,,,,,,
+beef short rib,g,170826,"Beef, chuck, short ribs, boneless, separable lean and fat, trimmed to 0"" fat, all grades, raw",17.48,18.33,0,235,0,78,7.98,0,,,,,,
+pork shoulder,g,167843,"Pork, fresh, shoulder, whole, separable lean and fat, raw",17.18,17.99,0,236,0,65,6.24,0,,,,,,
+pork chop,each,168286,"Pork, fresh, loin, center loin (chops), boneless, separable lean and fat, raw",21.14,12.96,0,201,0,82,4.41,0,,170,chop,,,
+pork belly,g,167812,"Pork, fresh, belly, raw",9.34,53.01,0,518,0,32,19.33,0,,,,,,
+lamb mince,g,174370,"Lamb, ground, raw",16.56,23.41,0,282,0,59,10.19,0,,,,,,
+lamb shoulder,g,172496,"Lamb, shoulder, whole (arm and blade), separable lean and fat, trimmed to 1/4"" fat, choice, raw",16.58,21.45,0,264,0,61,9.28,0,,,,,,
+goat meat,g,175303,"Game meat, goat, raw",20.6,2.31,0,109,0,82,0.71,,,,,,,
+bacon,g,168277,"Pork, cured, bacon, unprepared",13.66,37.13,0,393,0,751,12.62,0.35,,,,,,
+pancetta,g,168277,"Pork, cured, bacon, unprepared",13.66,37.13,0,393,0,751,12.62,0.35,,,,proxy,,proxy
+chorizo,g,173859,"Sausage, pork, chorizo, link or ground, raw",13.63,25.1,3.78,296,0,788,8.6,0,,,,,,
+sausage,each,172934,"Pork sausage, link/patty, unprepared",15.39,24.8,0.93,288,0,739,7.57,0.93,,25,link,,,
+ham,g,173864,"Ham, sliced, regular (approximately 11% fat)",16.6,8.8,3.63,164,1.3,814,0.5,1,,,,,,
+duck breast,each,172410,"Duck, domesticated, meat only, raw",18.28,5.95,0.94,135,0,74,2.32,0,,150,manual,,,"estimate, skinless breast"
+turkey mince,g,171505,"Turkey, Ground, raw",19.66,7.66,0,148,0,58,2.02,0,,,,,,
+salmon fillet,each,175167,"Fish, salmon, Atlantic, farmed, raw",20.42,13.42,0,208,0,59,3.05,0,,140,manual,,,portion fillet; USDA fillet is a whole side
+white fish fillet,each,171955,"Fish, cod, Atlantic, raw",17.81,0.67,0,82,0,54,0.13,0,,140,manual,proxy,,proxy: cod; portion fillet
+cod,g,171955,"Fish, cod, Atlantic, raw",17.81,0.67,0,82,0,54,0.13,0,,,,,,
+tilapia,each,175176,"Fish, tilapia, raw",20.08,1.7,0,96,0,52,0.58,0,,116,fillet,,,
+mackerel,each,175119,"Fish, mackerel, Atlantic, raw",18.6,13.89,0,205,0,90,3.26,0,,112,fillet,,,
+tuna,g,173709,"Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",19.44,0.96,0,86,0,247,0.21,0,0.651,,,,,canned in water
+prawns,g,175179,"Crustaceans, shrimp, raw",20.1,0.51,0,85,,119,0.1,,,,,,,
+mussels,g,174216,"Mollusks, mussel, blue, raw",11.9,2.24,3.69,86,0,286,0.42,0,0.634,,,,,
+squid,g,174223,"Mollusks, squid, mixed species, raw",15.58,1.38,3.08,92,0,44,0.36,0,,,,,,
+crab,g,174204,"Crustaceans, crab, blue, raw",18.06,1.08,0.04,87,0,293,0.22,,,,,,,
+anchovies,g,174183,"Fish, anchovy, european, canned in oil, drained solids",28.89,9.71,0,210,0,3668,2.2,0,,,,,,
+smoked salmon,g,173687,"Fish, salmon, chinook, smoked",18.28,4.32,0,117,0,672,0.93,0,0.575,,,,,
+milk,ml,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",3.15,3.25,4.8,61,0,43,1.86,5.05,1.031,,,,,
+double cream,ml,170859,"Cream, fluid, heavy whipping",2.84,36.08,2.84,340,0,27,23.03,2.92,1.014,,,proxy,,proxy: US heavy cream is ~36% fat; UK double is ~48%
+single cream,ml,170857,"Cream, fluid, light (coffee cream or table cream)",2.96,19.1,3.66,195,0,72,10.18,3.67,1.015,,,,,
+soured cream,ml,171257,"Cream, sour, cultured",2.44,19.35,4.63,198,0,31,10.14,3.41,0.811,,,,,
+greek yogurt,g,171304,"Yogurt, Greek, plain, whole milk",9,5,3.98,97,0,35,2.4,4,,,,,,
+natural yogurt,g,171284,"Yogurt, plain, whole milk",3.47,3.25,4.66,61,0,46,2.1,4.66,1.036,,,,,
+butter,g,173410,"Butter, salted",0.85,81.11,0.06,717,0,643,51.37,0.06,0.96,,,,,
+ghee,g,171314,"Butter, Clarified butter (ghee)",0,100,0,900,0,0,60,0,,,,,,
+cheddar cheese,g,173414,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",22.87,33.31,3.37,403,0,653,18.87,0.48,0.558,,,,,
+parmesan cheese,g,170848,"Cheese, parmesan, hard",35.75,25,3.22,392,0,1175,14.85,0.11,,,,,,
+pecorino,g,171249,"Cheese, romano",31.8,26.94,3.63,387,0,1433,17.11,0.73,,,,proxy,,proxy
+mozzarella,g,170845,"Cheese, mozzarella, whole milk",22.17,22.14,2.4,299,0,486,13.9,0,0.473,,,,,
+feta cheese,g,173420,"Cheese, feta",14.21,21.49,3.88,265,0,1139,13.3,0,0.634,,,,,
+halloumi,g,170846,"Cheese, mozzarella, whole milk, low moisture",21.6,24.64,2.47,318,0,710,15.56,1.01,,,,proxy,,proxy: similar kcal and fat
+paneer,g,172224,"Cheese, white, queso blanco",20.38,24.31,2.53,310,,704,13.66,1.76,0.499,,,proxy,,proxy: similar fresh pressed cheese
+ricotta,g,170851,"Cheese, ricotta, whole milk",7.54,10.18,7.27,150,0,110,6.42,0.27,1.048,,,,,
+mascarpone,g,,,,,,,,,,,,,,no_match,,no USDA match
+cream cheese,g,173418,"Cheese, cream",6.15,34.44,5.52,350,0,314,20.21,3.76,0.98,,,,,
+eggs,each,171287,"Egg, whole, raw, fresh",12.56,9.51,0.72,143,0,142,3.13,0.37,1.027,50,manual,,,USDA large egg; recipes assume large
+tofu,g,172475,"Tofu, raw, firm, prepared with calcium sulfate",17.27,8.72,2.78,144,2.3,14,1.26,,1.065,,,,,
+tempeh,g,174272,Tempeh,20.29,10.8,7.64,192,,9,2.54,,0.702,,,,,
+basmati rice,g,168877,"Rice, white, long-grain, regular, raw, enriched",7.13,0.66,79.95,365,1.3,5,0.18,0.12,0.782,,,,,
+jasmine rice,g,168877,"Rice, white, long-grain, regular, raw, enriched",7.13,0.66,79.95,365,1.3,5,0.18,0.12,0.782,,,,,
+long grain rice,g,168877,"Rice, white, long-grain, regular, raw, enriched",7.13,0.66,79.95,365,1.3,5,0.18,0.12,0.782,,,,,
+brown rice,g,169703,"Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",7.54,3.2,76.25,367,3.6,5,0.59,0.66,0.782,,,,,
+arborio rice,g,168879,"Rice, white, medium-grain, raw, enriched",6.61,0.58,79.34,360,1.4,1,0.16,,0.824,,,,,
+spaghetti,g,169736,"Pasta, dry, enriched",13.04,1.51,74.67,371,3.2,6,0.28,2.67,0.385,,,,,
+penne,g,169736,"Pasta, dry, enriched",13.04,1.51,74.67,371,3.2,6,0.28,2.67,0.385,,,,,
+macaroni,g,169736,"Pasta, dry, enriched",13.04,1.51,74.67,371,3.2,6,0.28,2.67,0.385,,,,,
+lasagne sheets,g,169736,"Pasta, dry, enriched",13.04,1.51,74.67,371,3.2,6,0.28,2.67,0.385,,,,,
+rice noodles,g,169742,"Rice noodles, dry",5.95,0.56,80.18,364,1.6,182,0.15,0.12,,,,,,
+egg noodles,g,169731,"Noodles, egg, dry, enriched",14.16,4.44,71.27,384,3.3,21,1.18,1.88,0.161,,,,,
+udon noodles,g,168908,"Noodles, japanese, somen, dry",11.35,0.81,74.1,356,4.3,1840,0.12,,,,,proxy,,proxy: dry wheat noodle
+couscous,g,169699,"Couscous, dry",12.76,0.64,77.43,376,5,10,0.12,,0.731,,,,,
+bulgur wheat,g,170688,"Bulgur, dry",12.29,1.33,75.87,342,12.5,17,0.23,0.41,0.592,,,,,
+quinoa,g,168874,"Quinoa, uncooked",14.12,6.07,64.16,368,7,5,0.71,,0.719,,,,,
+rolled oats,g,173904,"Cereals, oats, regular and quick, not fortified, dry",13.15,6.52,67.7,379,10.1,6,1.11,0.99,0.342,,,,,
+semolina,g,169715,"Semolina, enriched",12.68,1.05,72.83,360,3.9,1,0.15,,0.706,,,,,
+polenta,g,168867,"Cornmeal, degermed, enriched, yellow",7.11,1.75,79.45,370,3.9,7,0.22,1.61,0.664,,,,,
+plain flour,g,168936,"Wheat flour, white, all-purpose, enriched, unbleached",10.33,0.98,76.31,364,2.7,2,0.15,0.27,0.528,,,,,
+self-raising flour,g,168895,"Wheat flour, white, all-purpose, self-rising, enriched",9.89,0.97,74.22,354,2.7,1193,0.15,0.22,0.528,,,,,
+bread flour,g,168896,"Wheat flour, white, bread, enriched",11.98,1.66,72.53,361,2.4,2,0.24,0.31,0.579,,,,,
+chickpea flour,g,174288,Chickpea flour (besan),22.39,6.69,57.82,387,10.8,64,0.69,10.85,0.389,,,,,
+rice flour,g,169714,"Rice flour, white, unenriched",5.95,1.42,80.13,366,2.4,0,0.39,0.12,0.668,,,,,
+cornflour,tbsp,169698,Cornstarch,0.26,0.05,91.27,381,0.9,9,0.01,0,0.541,,,,,
+breadcrumbs,g,174928,"Bread, crumbs, dry, grated, plain",13.35,5.3,71.98,395,4.5,732,1.2,6.2,0.456,,,,,
+panko breadcrumbs,g,174928,"Bread, crumbs, dry, grated, plain",13.35,5.3,71.98,395,4.5,732,1.2,6.2,0.456,,,proxy,,proxy
+baking powder,tsp,172803,"Leavening agents, baking powder, double-acting, sodium aluminum sulfate",0,0,27.7,53,0.2,10600,0,0,0.933,,,,"mineral salts, not food energy",
+bicarbonate of soda,tsp,175040,"Leavening agents, baking soda",0,0,0,0,0,27360,0,0,0.933,,,,,
+dried yeast,g,175043,"Leavening agents, yeast, baker's, active dry",40.44,7.61,41.22,325,26.9,51,1,0,0.811,,,,,
+cocoa powder,g,169593,"Cocoa, dry powder, unsweetened",19.6,13.7,57.9,228,37,21,8.07,1.75,0.363,,,,USDA uses cocoa-specific factors,
+dark chocolate,g,170273,"Chocolate, dark, 70-85% cacao solids",7.79,42.63,45.9,598,10.9,20,24.49,23.99,,,,,,
+desiccated coconut,g,170170,"Nuts, coconut meat, dried (desiccated), not sweetened",6.88,64.53,23.65,660,16.3,37,57.22,7.35,,,,,,
+chickpeas,g,173800,"Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids",7.05,2.77,22.53,139,6.4,246,0.21,4.01,,,,,,canned and drained; dried is ~2.5x the kcal
+black beans,g,175188,"Beans, black turtle, mature seeds, canned",6.03,0.29,16.55,91,6.9,384,0.07,0.23,1.014,,,,,canned
+kidney beans,g,174285,"Beans, kidney, red, mature seeds, canned, drained solids",7.98,1.05,21.49,124,5.5,231,0.18,3.8,,,,,,canned and drained
+cannellini beans,g,175204,"Beans, white, mature seeds, canned",7.26,0.29,21.2,114,4.8,340,0.07,0.29,1.107,,,,,canned
+black eyed beans,g,173760,"Cowpeas, common (blackeyes, crowder, southern), mature seeds, canned, plain",4.74,0.55,13.63,77,3.3,293,0.14,,1.014,,,,,canned
+red lentils,g,174284,"Lentils, pink or red, raw",23.91,2.17,63.1,358,10.8,7,0.38,,0.811,,,,,
+green lentils,g,172420,"Lentils, raw",24.63,1.06,63.35,352,10.7,6,0.15,2.03,0.811,,,,,
+puy lentils,g,172420,"Lentils, raw",24.63,1.06,63.35,352,10.7,6,0.15,2.03,0.811,,,,,
+toor dal,g,172436,"Pigeon peas (red gram), mature seeds, raw",21.7,1.49,62.78,343,15,17,0.33,,0.866,,,,,
+chana dal,g,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",20.47,6.04,62.95,378,12.2,24,0.6,10.7,0.845,,,proxy,,proxy: whole dried chickpeas
+urad dal,g,174259,"Mungo beans, mature seeds, raw",25.21,1.64,58.99,341,18.3,38,0.11,,0.875,,,,,
+split peas,g,172428,"Peas, green, split, mature seeds, raw",23.12,3.89,61.63,364,22.2,5,0.41,3.14,0.828,,,,,
+chopped tomatoes,g,170051,"Tomatoes, red, ripe, canned, packed in tomato juice",0.79,0.25,3.47,16,1.9,115,0.03,2.55,1.014,,,,,
+tomato puree,g,170459,"Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",4.32,0.47,18.91,82,4.1,59,0.1,12.18,1.116,,,,,UK puree is US paste
+passata,ml,170460,"Tomato products, canned, puree, without salt added",1.65,0.21,8.98,38,1.9,28,0.03,4.83,1.057,,,,,
+sun-dried tomatoes,g,169384,"Tomatoes, sun-dried, packed in oil, drained",5.06,14.08,23.33,213,5.8,266,1.89,,0.465,,,,,
+coconut milk,ml,170173,"Nuts, coconut milk, canned (liquid expressed from grated meat and water)",2.02,21.33,2.81,197,,13,18.91,,0.955,,,,,
+coconut cream,ml,170580,"Nuts, coconut cream, raw (liquid expressed from grated meat)",3.63,34.68,6.65,330,2.2,4,30.75,,1.014,,,,,
+chicken stock,ml,172884,"Soup, stock, chicken, home-prepared",2.52,1.2,3.53,36,0,143,0.32,1.58,1.014,,,,,
+vegetable stock,ml,171583,"Soup, vegetable broth, ready to serve",0.24,0.07,0.93,5,0,296,0.03,0.55,0.934,,,,,
+beef stock,ml,172883,"Soup, stock, beef, home-prepared",1.97,0.09,1.2,13,0,198,0.04,0.54,1.014,,,,,
+olive oil,ml,171413,"Oil, olive, salad or cooking",0,100,0,884,0,2,13.81,0,0.913,,,,,
+vegetable oil,ml,172336,"Oil, canola",0,100,0,884,0,0,7.37,0,0.947,,,,,
+sunflower oil,ml,171017,"Oil, sunflower, linoleic (less than 60%)",0,100,0,884,0,0,10.1,0,0.92,,,,,
+sesame oil,ml,171016,"Oil, sesame, salad or cooking",0,100,0,884,0,0,14.2,0,0.92,,,,,
+coconut oil,ml,171412,"Oil, coconut",0,99.06,0,892,0,0,82.47,0,0.92,,,,,
+palm oil,ml,171015,"Oil, palm",0,100,0,884,0,0,49.3,0,0.92,,,,,
+mustard oil,ml,172337,"Oil, mustard",0,100,0,884,0,0,11.58,,0.947,,,,,
+caster sugar,g,169655,"Sugars, granulated",0,0,99.98,387,0,1,0,99.8,0.852,,,,,
+brown sugar,g,168833,"Sugars, brown",0.12,0,98.09,380,0,28,0,97.02,0.609,,,,,
+icing sugar,g,169656,"Sugars, powdered",0,0,99.77,389,0,2,0,97.81,0.507,,,,,
+jaggery,g,168833,"Sugars, brown",0.12,0,98.09,380,0,28,0,97.02,0.609,,,proxy,,proxy
+honey,g,169640,Honey,0.3,0,82.4,304,0.2,4,0,82.12,1.433,,,,,
+maple syrup,ml,169661,"Syrups, maple",0.04,0.06,67.04,260,0,12,0.01,60.46,1.352,,,,,
+golden syrup,ml,168837,"Syrups, corn, light",0,0.2,76.79,283,0,62,0,76.77,1.441,,,proxy,,proxy
+vanilla extract,tsp,173471,Vanilla extract,0.06,0.06,12.65,288,0,9,0.01,12.65,0.852,,,,energy is from alcohol,
+almonds,g,170567,"Nuts, almonds",21.15,49.93,21.55,579,12.5,1,3.8,4.35,0.604,,,,,
+cashews,g,170162,"Nuts, cashew nuts, raw",18.22,43.85,30.19,553,3.3,12,7.78,5.91,,,,,,
+peanuts,g,172430,"Peanuts, all types, raw",25.8,49.24,16.13,567,8.5,18,6.28,4.72,0.617,,,,,
+walnuts,g,170187,"Nuts, walnuts, english",15.23,65.21,13.71,654,6.7,2,6.13,2.61,0.495,,,,,
+pine nuts,g,170591,"Nuts, pine nuts, dried",13.69,68.37,13.08,673,3.7,2,4.9,3.59,0.571,,,,,
+peanut butter,g,174266,"Peanut butter, smooth style, with salt (Includes foods for USDA's Food Distribution Program)",22.21,51.36,22.31,598,5,426,10.32,10.49,1.082,,,,,
+sesame seeds,g,170150,"Seeds, sesame seeds, whole, dried",17.73,49.67,23.45,573,11.8,11,6.96,0.3,0.609,,,,,
+pumpkin seeds,g,170556,"Seeds, pumpkin and squash seed kernels, dried",30.23,49.05,10.71,559,6,7,8.66,1.4,0.545,,,,,
+sunflower seeds,g,170562,"Seeds, sunflower seed kernels, dried",20.78,51.46,20,584,8.6,9,4.46,2.62,0.592,,,,,
+chia seeds,g,170554,"Seeds, chia seeds, dried",16.54,30.74,42.12,486,34.4,16,3.33,,,,,,,
+soy sauce,ml,174277,Soy sauce made from soy and wheat (shoyu),8.14,0.57,4.93,53,0.8,5493,0.07,0.4,1.082,,,,,
+dark soy sauce,ml,174277,Soy sauce made from soy and wheat (shoyu),8.14,0.57,4.93,53,0.8,5493,0.07,0.4,1.082,,,proxy,,proxy
+tamari,ml,174278,Soy sauce made from soy (tamari),10.51,0.1,5.57,60,0.8,5586,0.01,1.7,1.217,,,,,
+fish sauce,ml,174531,"Sauce, fish, ready-to-serve",5.06,0.01,3.64,35,0,7851,0,3.64,1.217,,,,,
+oyster sauce,ml,174529,"Sauce, oyster, ready-to-serve",1.35,0.25,10.92,51,0.3,2733,0.04,0,1.217,,,,,
+hoisin sauce,ml,172886,"Sauce, hoisin, ready-to-serve",3.31,3.39,44.08,220,2.8,1615,0.57,27.26,1.082,,,,,
+worcestershire sauce,ml,171610,"Sauce, worcestershire",0,0,19.17,77,0,1300,0,10.03,1.149,,,,,
+balsamic vinegar,ml,172241,"Vinegar, balsamic",0.49,0,17.03,88,,23,0,14.95,1.082,,,,acids and sugars use other factors,
+red wine vinegar,ml,172240,"Vinegar, red wine",0.04,0,0.27,19,0,8,0,0,1.007,,,,energy is from acetic acid,
+white wine vinegar,ml,172240,"Vinegar, red wine",0.04,0,0.27,19,0,8,0,0,1.007,,,proxy,energy is from acetic acid,proxy
+rice vinegar,ml,172237,"Vinegar, distilled",0,0,0.04,18,0,2,0,0.04,1.007,,,proxy,energy is from acetic acid,proxy
+apple cider vinegar,ml,173469,"Vinegar, cider",0,0,0.93,21,0,5,0,0.4,1.007,,,,energy is from acetic acid,
+dijon mustard,tsp,172234,"Mustard, prepared, yellow",3.74,3.34,5.83,60,4,1104,0.21,0.92,1.052,,,proxy,,proxy
+wholegrain mustard,tsp,172234,"Mustard, prepared, yellow",3.74,3.34,5.83,60,4,1104,0.21,0.92,1.052,,,proxy,,proxy
+english mustard,tsp,172234,"Mustard, prepared, yellow",3.74,3.34,5.83,60,4,1104,0.21,0.92,1.052,,,proxy,,proxy
+mayonnaise,g,171009,"Salad dressing, mayonnaise, regular",0.96,74.85,0.57,680,0,635,11.7,0.57,0.933,,,,,
+ketchup,g,168556,Catsup,1.04,0.1,27.4,101,0.3,907,0.01,21.27,1.149,,,,,
+sriracha,ml,171186,"Sauce, hot chile, sriracha",1.93,0.93,19.16,93,2.2,2124,,15.11,1.318,,,,,
+hot sauce,ml,174527,"Sauce, ready-to-serve, pepper or hot",0.51,0.37,1.75,11,0.3,2643,0.05,1.26,0.953,,,,,
+gochujang,g,,,,,,,,,,,,,,no_match,,no USDA match
+miso paste,g,172442,Miso,12.79,6.01,25.37,198,5.4,3728,1.02,6.2,1.149,,,,,
+mirin,ml,,,,,,,,,,,,,,no_match,,no USDA match
+harissa,g,,,,,,,,,,,,,,no_match,,no USDA match
+tahini,g,170189,"Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",17,53.76,21.19,595,9.3,115,7.53,0.49,1.014,,,,,
+tamarind paste,g,167763,"Tamarinds, raw",2.8,0.6,62.5,239,5.1,28,0.27,38.8,0.507,,,proxy,,proxy: pulp; paste is more concentrated
+pomegranate molasses,ml,,,,,,,,,,,,,,no_match,,no USDA match
+preserved lemon,each,,,,,,,,,,,,,,no_match,,no USDA match
+capers,g,172238,"Capers, canned",2.36,0.86,4.89,23,3.2,2348,0.23,0.41,0.581,,,,,
+olives,g,169094,"Olives, ripe, canned (small-extra large)",0.84,10.9,6.04,116,1.6,735,2.28,0,0.568,,,,,
+nori,sheet,168458,"Seaweed, laver, raw",5.81,0.28,5.11,35,0.3,48,0.06,0.49,0.338,2.6,manual,,seaweed protein factor differs,piece weight is one dried sheet
+salt,tsp,173468,"Salt, table",0,0,0,0,0,38758,0,0,1.217,,,,,
+black pepper,tsp,170931,"Spices, pepper, black",10.39,3.26,63.95,251,25.3,20,1.39,0.64,0.467,,,,,
+white pepper,tsp,170933,"Spices, pepper, white",10.4,2.12,68.61,296,26.2,5,0.63,,0.487,,,,,
+cumin,tsp,170923,"Spices, cumin seed",17.81,22.27,44.24,375,10.5,168,1.53,2.25,0.426,,,,,
+cumin seeds,tsp,170923,"Spices, cumin seed",17.81,22.27,44.24,375,10.5,168,1.53,2.25,0.426,,,,,
+ground coriander,tsp,170922,"Spices, coriander seed",12.37,17.77,54.99,298,41.9,35,0.99,,0.365,,,,high-fibre spice; USDA food-specific factors,
+coriander seeds,tsp,170922,"Spices, coriander seed",12.37,17.77,54.99,298,41.9,35,0.99,,0.365,,,,high-fibre spice; USDA food-specific factors,
+turmeric,tsp,172231,"Spices, turmeric, ground",9.68,3.25,67.14,312,22.7,27,1.84,3.21,0.609,,,,,
+paprika,tsp,171329,"Spices, paprika",14.14,12.89,53.99,282,34.9,68,2.14,10.34,0.467,,,,,
+smoked paprika,tsp,171329,"Spices, paprika",14.14,12.89,53.99,282,34.9,68,2.14,10.34,0.467,,,proxy,,proxy
+cayenne pepper,tsp,170932,"Spices, pepper, red or cayenne",12.01,17.27,56.63,318,27.2,30,3.26,10.34,0.365,,,,high-fibre spice; USDA food-specific factors,
+chilli powder,tsp,170932,"Spices, pepper, red or cayenne",12.01,17.27,56.63,318,27.2,30,3.26,10.34,0.365,,,proxy,high-fibre spice; USDA food-specific factors,proxy: ground chilli rather than the US blend
+chilli flakes,tsp,170932,"Spices, pepper, red or cayenne",12.01,17.27,56.63,318,27.2,30,3.26,10.34,0.365,,,proxy,high-fibre spice; USDA food-specific factors,proxy
+kashmiri chilli powder,tsp,171329,"Spices, paprika",14.14,12.89,53.99,282,34.9,68,2.14,10.34,0.467,,,proxy,,proxy
+garam masala,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend
+curry powder,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,,,
+tandoori masala,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend
+chaat masala,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend; real one is salty
+amchur,tsp,,,,,,,,,,,,,,no_match,,no USDA match
+fenugreek seeds,tsp,171324,"Spices, fenugreek seed",23,6.41,58.35,323,24.6,67,1.46,,0.751,,,,,
+fenugreek leaves,tsp,170921,"Spices, coriander leaf, dried",21.93,4.78,52.1,279,10.4,211,0.12,7.27,0.122,,,proxy,,proxy: dried leaf herb
+mustard seeds,tsp,170929,"Spices, mustard seed, ground",26.08,36.24,28.09,508,12.2,13,1.99,6.79,0.406,,,,,
+nigella seeds,tsp,170923,"Spices, cumin seed",17.81,22.27,44.24,375,10.5,168,1.53,2.25,0.426,,,proxy,,proxy
+asafoetida,tsp,171325,"Spices, garlic powder",16.55,0.73,72.73,331,9,60,0.25,2.43,0.629,,,proxy,,proxy: used by the pinch
+cinnamon,tsp,171320,"Spices, cinnamon, ground",3.99,1.24,80.59,247,53.1,10,0.34,2.17,0.527,,,,,
+cinnamon stick,each,171320,"Spices, cinnamon, ground",3.99,1.24,80.59,247,53.1,10,0.34,2.17,0.527,3,manual,,,piece weight estimated
+nutmeg,tsp,171326,"Spices, nutmeg, ground",5.84,36.31,49.29,525,20.8,16,25.94,2.99,0.446,,,,,
+cloves,each,171321,"Spices, cloves, ground",5.97,13,65.53,274,33.9,277,3.95,2.38,0.426,0.1,manual,,high-fibre spice; USDA food-specific factors,piece weight estimated
+cardamom,each,170919,"Spices, cardamom",10.76,6.7,68.47,311,28,18,0.68,,0.406,0.2,manual,,,piece weight estimated
+star anise,each,171316,"Spices, anise seed",17.6,15.9,50.02,337,14.6,16,0.59,,0.426,0.3,manual,proxy,,proxy; piece weight estimated
+bay leaf,each,170917,"Spices, bay leaf",7.61,8.36,74.97,313,26.3,23,2.28,,0.122,0.2,manual,,,piece weight estimated
+allspice,tsp,171315,"Spices, allspice, ground",6.09,8.69,72.12,263,21.6,77,2.55,,0.385,,,,high-fibre spice; USDA food-specific factors,
+saffron,g,170934,"Spices, saffron",11.43,5.85,65.37,310,3.9,148,1.59,,0.142,,,,,
+oregano,tsp,171328,"Spices, oregano, dried",9,4.28,68.92,265,42.5,25,1.55,4.09,0.203,,,,,
+dried thyme,tsp,170938,"Spices, thyme, dried",9.11,7.43,63.94,276,37,55,2.73,1.71,0.203,,,,,
+mixed herbs,tsp,171328,"Spices, oregano, dried",9,4.28,68.92,265,42.5,25,1.55,4.09,0.203,,,proxy,,proxy
+sumac,tsp,,,,,,,,,,,,,,no_match,,no USDA match
+ras el hanout,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend
+berbere,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend
+jerk seasoning,tsp,,,,,,,,,,,,,,no_match,,no USDA match; blends vary a lot in salt
+chinese five spice,tsp,170924,"Spices, curry powder",14.29,14.01,55.83,325,53.2,52,1.65,2.76,0.406,,,proxy,,proxy: spice blend
+szechuan peppercorns,tsp,170931,"Spices, pepper, black",10.39,3.26,63.95,251,25.3,20,1.39,0.64,0.467,,,proxy,,proxy
+bread,each,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",8.85,3.33,49.42,266,2.7,490,0.7,5.67,0.19,29,slice,,,piece is one slice
+sourdough,each,172675,"Bread, french or vienna (includes sourdough)",10.75,2.42,51.88,272,2.2,602,0.53,4.62,,50,manual,,,"piece is one slice; estimate, one slice"
+baguette,each,172675,"Bread, french or vienna (includes sourdough)",10.75,2.42,51.88,272,2.2,602,0.53,4.62,,250,manual,,,piece is one whole baguette
+tortilla wraps,each,175037,"Tortillas, ready-to-bake or -fry, flour, refrigerated",8.2,7.99,49.38,306,3.5,736,2.92,3.71,,72,manual,,,USDA 10in tortilla
+pitta bread,each,174915,"Bread, pita, white, enriched",9.1,1.2,55.7,275,2.2,536,0.17,1.3,,60,manual,,,USDA large pita
+naan,each,171845,"Bread, naan, plain, commercially prepared, refrigerated",9.62,5.65,50.43,291,2.2,465,1.39,3.55,,90,piece,,,
+puff pastry,g,172790,"Puff pastry, frozen, ready-to-bake",7.3,38.1,45.1,551,1.5,249,9.64,0.74,,,,,,
+filo pastry,g,172791,Phyllo dough,7.1,6,52.6,299,1.9,483,1.47,0.18,,,,,,
+shortcrust pastry,g,175024,"Pie crust, standard-type, frozen, ready-to-bake, enriched",6.16,26.07,48.62,457,2.5,409,8.16,3.72,,,,,,
+frozen peas,g,170016,"Peas, green, frozen, unprepared (Includes foods for USDA's Food Distribution Program)",5.22,0.4,13.62,77,4.5,108,0.07,5,0.566,,,,,
+frozen spinach,g,169287,"Spinach, frozen, chopped or leaf, unprepared (Includes foods for USDA's Food Distribution Program)",3.63,0.57,4.21,29,2.9,74,0.04,0.65,0.659,,,,,
+frozen berries,g,168173,"Strawberries, frozen, unsweetened (Includes foods for USDA's Food Distribution Program)",0.43,0.11,9.13,35,2.1,2,0.01,4.56,0.934,,,proxy,,proxy: strawberries

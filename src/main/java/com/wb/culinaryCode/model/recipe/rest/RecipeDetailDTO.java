@@ -25,4 +25,11 @@ public class RecipeDetailDTO {
     private List<String> tags;
     private boolean published;
     private boolean owned;
+    /** Not displayed yet; returned so an edit can send it back instead of wiping it. */
+    private String imageUrl;
+    /** Both null for a recipe typed in by hand. */
+    private String sourceUrl;
+    private String sourceName;
+    /** Estimated from the ingredients; null when there are none. */
+    private NutritionDTOs.RecipeNutrition nutrition;
 }

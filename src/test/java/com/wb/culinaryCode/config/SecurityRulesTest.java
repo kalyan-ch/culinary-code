@@ -73,6 +73,15 @@ class SecurityRulesTest {
     }
 
     @Test
+    @DisplayName("an anonymous visitor may not import, so the fetcher can't be used as an open proxy")
+    void anonymousMayNotImport() throws Exception {
+        mockMvc.perform(post("/api/v1/recipe/import")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"https://example.com/\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("an anonymous visitor may not update a recipe")
     void anonymousMayNotUpdate() throws Exception {
         mockMvc.perform(put("/api/v1/recipe/{id}", SOME_ID)

@@ -25,4 +25,7 @@ public class IngredientsDTO {
 
     @PositiveOrZero
     private BigDecimal quantity;
+
+    /** The original line an imported ingredient was parsed from; round-trips through edits. */
+    private String rawText;
 }

@@ -48,6 +48,10 @@ public class RecipeSpecifications {
         return (root, query, cb) -> cuisine == null ? null : cb.equal(root.get("cuisine"), cuisine);
     }
 
+    public static Specification<Recipe> maxTotalTime(Integer minutes) {
+        return (root, query, cb) -> minutes == null ? null : cb.le(root.get("totalTimeMinutes"), minutes);
+    }
+
     public static Specification<Recipe> hasTag(String tagName) {
         return (root, query, cb) -> {
             if (tagName == null) {

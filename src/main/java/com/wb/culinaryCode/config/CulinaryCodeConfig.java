@@ -10,6 +10,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.util.Random;
+import java.util.random.RandomGenerator;
+
 @Configuration
 public class CulinaryCodeConfig {
 
@@ -28,6 +31,12 @@ public class CulinaryCodeConfig {
         };
     }
 
+    /** Injected so tests can pass a seeded one. {@link Random} rather than the default algorithm: it is thread-safe. */
+    @Bean
+    public RandomGenerator randomGenerator() {
+        return new Random();
+    }
+
     @Bean
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();
@@ -39,6 +48,7 @@ public class CulinaryCodeConfig {
                 map().setUnit(source.getUnit());
                 map().setNotes(source.getNotes());
                 map().setQuantity(source.getQuantity());
+                map().setRawText(source.getRawText());
             }
         };
 

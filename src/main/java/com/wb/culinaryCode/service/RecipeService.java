@@ -86,7 +86,9 @@ public class RecipeService {
                 .cuisine(request.getCuisine())
                 .imageUrl(request.getImageUrl())
                 .published(request.isPublished())
-                .sourceType(RecipeSourceType.manual)
+                .sourceType(request.getSourceUrl() != null ? RecipeSourceType.imported : RecipeSourceType.manual)
+                .sourceUrl(request.getSourceUrl())
+                .sourceName(request.getSourceUrl() != null ? request.getSourceName() : null)
                 .build();
 
         resetChildren(recipe);
@@ -196,6 +198,7 @@ public class RecipeService {
                     .quantity(dto.getQuantity())
                     .unit(dto.getUnit())
                     .notes(dto.getNotes())
+                    .rawText(dto.getRawText())
                     .sortOrder(i)
                     .build());
         }
@@ -266,6 +269,7 @@ public class RecipeService {
         var dto = modelMapper.map(recipe, RecipeDetailDTO.class);
         dto.setTags(tagNames(recipe));
         dto.setOwned(isOwnedBy(recipe, viewerId));
+        dto.setNutrition(NutritionCalculator.forRecipe(recipe));
         return dto;
     }
 

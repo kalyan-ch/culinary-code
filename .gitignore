@@ -36,3 +36,10 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Plans (local only) ###
+*_PLAN.md
+!LOCAL_FIRST_PLAN.md
+
+### Local launcher (holds secrets) ###
+launch.sh
