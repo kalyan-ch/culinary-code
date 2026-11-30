@@ -1,7 +1,7 @@
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/culinaryCode
+    url: jdbc:postgresql://localhost:5543/culinaryCode
     username: developer
     password: postgresDev
     driver: org.postgresql.Driver

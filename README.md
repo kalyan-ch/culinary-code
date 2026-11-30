@@ -150,6 +150,41 @@ Environment (all optional locally):
 
 Deployment (Railway + Vercel): see [DEPLOYMENT.md](DEPLOYMENT.md).
 
+## Running at home (macOS)
+
+Serves the app to every device on the home network, like cheapify.
+
+```sh
+./deploy/install-macos.sh             # build API + UI, install launchd agents, start
+./deploy/install-macos.sh uninstall   # stop and remove (keeps the database)
+tail -f ~/Library/Logs/culinarycode.log
+```
+
+Re-run the install script after pulling changes in either repo. It expects the UI checkout at
+`../culinary-code-ui` (override with `UI_DIR=...`).
+
+- **Address:** `http://<LocalHostName>.local:3100`. Ports 3100/8091 leave dev (3000/8090) and
+  cheapify (3000) free. Only the UI listens on the network; the API is bound to `127.0.0.1`.
+- **Database:** the docker-compose Postgres, shared with dev. Set Docker Desktop to start at login.
+- **Firewall:** allow incoming connections for `node` when macOS asks.
+- **Sign-in:** use a password. Google rejects `.local` and private-IP redirect URIs, so Google
+  sign-in only works on localhost and the hosted deployment.
+- **Away from home:** use Tailscale, as with cheapify. Don't port-forward.
+
+### Windows
+
+```powershell
+.\deploy\install-windows.ps1             # same, as scheduled tasks that start at logon
+.\deploy\install-windows.ps1 uninstall
+Get-Content -Wait $env:LOCALAPPDATA\culinarycode\api.log   # or ui.log
+```
+
+Same ports, database and sign-in rules as above. Needs Java, Node and Docker Desktop on `PATH`.
+Run it once from an elevated PowerShell so it can open port 3100 on the Private network
+profile. The address is `http://<computername>.local:3100`; if a device can't resolve it,
+reserve the PC's IP in your router. If scripts are blocked, prefix the command with
+`powershell -ExecutionPolicy Bypass -File`.
+
 ## Testing
 
 `./gradlew test` — Mockito service tests, MockMvc controller tests, and repository tests on H2

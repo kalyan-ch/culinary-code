@@ -9,6 +9,7 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillResult;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.NutrientMiss;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.OffTargetDay;
 import com.wb.culinaryCode.model.mealplan.MealPlanEntry;
 import com.wb.culinaryCode.model.mealplan.MealType;
@@ -87,7 +88,7 @@ class MealPlanServiceTest {
     }
 
     private static MealPlanFillRequest fill(List<MealType> mealTypes, LocalDate from, LocalDate to) {
-        return new MealPlanFillRequest(mealTypes, from, to, null, null, null, null, null);
+        return new MealPlanFillRequest(mealTypes, from, to, null, null, null, null, null, null, null, null, null);
     }
 
     /** One serving of {@code kcal} calories: food at 100 kcal/100 g, so grams equal kcal. */
@@ -100,7 +101,25 @@ class MealPlanServiceTest {
     }
 
     private static MealPlanFillRequest target(List<MealType> mealTypes, LocalDate from, LocalDate to, int kcal) {
-        return new MealPlanFillRequest(mealTypes, from, to, null, null, null, null, kcal);
+        return new MealPlanFillRequest(mealTypes, from, to, null, null, null, null, kcal, null, null, null, null);
+    }
+
+    /** One serving with {@code protein} g protein and {@code fibre} g fibre: food that is all protein, or all fibre. */
+    private static Recipe withMacros(Recipe recipe, int protein, int fibre) {
+        var lean = Ingredient.builder().name("lean").defaultUnit("g").kcal(new BigDecimal("400"))
+                .proteinG(new BigDecimal("100")).build();
+        var bran = Ingredient.builder().name("bran").defaultUnit("g").kcal(new BigDecimal("200"))
+                .fibreG(new BigDecimal("100")).build();
+        recipe.setServings(1);
+        recipe.setRecipeIngredients(List.of(
+                RecipeIngredient.builder().ingredient(lean).quantity(BigDecimal.valueOf(protein)).unit("g").build(),
+                RecipeIngredient.builder().ingredient(bran).quantity(BigDecimal.valueOf(fibre)).unit("g").build()));
+        return recipe;
+    }
+
+    private static MealPlanFillRequest macros(List<MealType> mealTypes, LocalDate from, LocalDate to,
+                                              Integer protein, Integer fibre) {
+        return new MealPlanFillRequest(mealTypes, from, to, null, null, null, null, null, protein, null, fibre, null);
     }
 
     /** Recipe title per filled slot, in slot order. */
@@ -475,6 +494,34 @@ class MealPlanServiceTest {
         var result = service.fillPlan(PLAN_ID, target(List.of(MealType.lunch), MON, MON, 5000), USER_ID);
 
         assertThat(result.added()).isEqualTo(1);
-        assertThat(result.offTarget()).containsExactly(new OffTargetDay(MON, 800));
+        assertThat(result.offTarget()).containsExactly(new OffTargetDay(MON, List.of(new NutrientMiss("kcal", 800, 5000))));
+    }
+
+    @Test
+    @DisplayName("fill: aims at protein and fibre targets together")
+    void fillAimsAtSeveralTargets() {
+        ownsPlan();
+        candidates(withMacros(tagged("Steak", "lunch", "dinner"), 60, 0), withMacros(tagged("Chicken", "lunch", "dinner"), 40, 2),
+                withMacros(tagged("Lentils", "lunch", "dinner"), 25, 15), withMacros(tagged("Beans", "lunch", "dinner"), 20, 12),
+                withMacros(tagged("Salad", "lunch", "dinner"), 5, 8), withMacros(tagged("Rice", "lunch", "dinner"), 5, 1));
+
+        var result = service.fillPlan(PLAN_ID, macros(List.of(MealType.lunch, MealType.dinner), MON, MON, 45, 27), USER_ID);
+
+        // Lentils + Beans is the only pair within 10% of both: 45 g protein, 27 g fibre.
+        assertThat(result.offTarget()).isEmpty();
+        assertThat(result.excludedIncomplete()).isZero();
+        assertThat(plan.getEntries()).extracting(entry -> entry.getRecipe().getTitle())
+                .containsExactlyInAnyOrder("Lentils", "Beans");
+    }
+
+    @Test
+    @DisplayName("fill: a day reports only the targets it missed, with the amount it reached")
+    void fillReportsEachMissedTarget() {
+        ownsPlan();
+        candidates(withMacros(tagged("Steak"), 60, 0));
+
+        var result = service.fillPlan(PLAN_ID, macros(List.of(MealType.dinner), MON, MON, 60, 30), USER_ID);
+
+        assertThat(result.offTarget()).containsExactly(new OffTargetDay(MON, List.of(new NutrientMiss("fibreG", 0, 30))));
     }
 }

@@ -17,6 +17,10 @@ public class RecipeDTO {
     private String title;
     private String description;
     private String cuisine;
+    private Integer servings;
+    private Integer prepTimeMinutes;
+    private Integer cookTimeMinutes;
+    private String imageUrl;
     private List<String> tags;
     private boolean published;
     private boolean owned;

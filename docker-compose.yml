@@ -8,4 +8,4 @@ services:
       - POSTGRES_PASSWORD=postgresDev
       - POSTGRES_DB=culinaryCode
     ports:
-      - '5432:5432'
+      - '5543:5432'   # host 5543 (5432 is taken by other projects) → Postgres's own 5432 inside

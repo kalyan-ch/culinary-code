@@ -137,7 +137,7 @@ class MealPlanRepositoryTest {
                 .endDate(MON.plusDays(2)).build()).getId();
 
         var result = service.fillPlan(planId, new MealPlanFillRequest(List.of(MealType.breakfast), null, null,
-                null, "QUICK", null, 10, null), owner);
+                null, "QUICK", null, 10, null, null, null, null, null), owner);
         em.clear();
 
         assertThat(result.added()).isEqualTo(2);
@@ -162,8 +162,8 @@ class MealPlanRepositoryTest {
         recipes.flush();
         em.clear();
 
-        service.fillPlan(planId, new MealPlanFillRequest(null, MON, MON.plusDays(1), null, null, "Italian", null, null), owner);
-        service.fillPlan(planId, new MealPlanFillRequest(null, MON.plusDays(2), MON.plusDays(3), true, null, "Italian", null, null), owner);
+        service.fillPlan(planId, new MealPlanFillRequest(null, MON, MON.plusDays(1), null, null, "Italian", null, null, null, null, null, null), owner);
+        service.fillPlan(planId, new MealPlanFillRequest(null, MON.plusDays(2), MON.plusDays(3), true, null, "Italian", null, null, null, null, null, null), owner);
         em.clear();
 
         assertThat(service.getPlan(planId, owner).entries())

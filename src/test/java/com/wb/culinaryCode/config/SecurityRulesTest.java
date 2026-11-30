@@ -107,6 +107,26 @@ class SecurityRulesTest {
     }
 
     @Test
+    @DisplayName("the nutrition profile and plan generation are closed to anonymous callers")
+    void anonymousMayNotTouchProfileOrGenerate() throws Exception {
+        mockMvc.perform(get("/api/v1/profile")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/meal-plans/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("grocery lists are closed to anonymous callers, reads included")
+    void anonymousMayNotTouchGroceryLists() throws Exception {
+        mockMvc.perform(get("/api/v1/grocery-lists")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/grocery-lists")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"x\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("asking for your own recipes without a session is rejected, not silently empty")
     void anonymousMayNotAskForMine() throws Exception {
         mockMvc.perform(get("/api/v1/recipe").param("mine", "true"))

@@ -13,10 +13,12 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillResult;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSummary;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.NutrientMiss;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.OffTargetDay;
 import com.wb.culinaryCode.model.mealplan.MealPlanEntry;
 import com.wb.culinaryCode.model.mealplan.MealType;
 import com.wb.culinaryCode.model.recipe.Recipe;
+import com.wb.culinaryCode.model.recipe.rest.NutritionDTOs.Nutrients;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -36,6 +40,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -124,7 +129,8 @@ public class MealPlanService {
     /**
      * Fills only slots with no entries, never reusing a recipe already in the plan. Slots are
      * walked in date then meal-type order, so when the pool runs dry the gaps fall at the end.
-     * With a calorie target, each day keeps the closest of {@link #TARGET_DRAWS} random draws.
+     * With nutrition targets, each day keeps the draw closest to all of them together (the sum of
+     * each target's relative gap), out of {@link #TARGET_DRAWS} random draws.
      */
     @Transactional
     public MealPlanFillResult fillPlan(UUID planId, MealPlanFillRequest request, UUID ownerId) {
@@ -138,26 +144,37 @@ public class MealPlanService {
             throw badRequest("'to' must be on or after 'from'");
         }
 
-        var mealTypes = EnumSet.copyOf(request.mealTypes());
         var candidates = recipeRepository.findAll(Specification.allOf(
                 Boolean.TRUE.equals(request.includePublished())
                         ? RecipeSpecifications.visibleTo(ownerId) : RecipeSpecifications.ownedBy(ownerId),
                 RecipeSpecifications.hasTag(request.tag()),
                 RecipeSpecifications.hasCuisine(request.cuisine()),
                 RecipeSpecifications.maxTotalTime(request.maxTotalMinutes())));
-        var target = request.dailyKcalTarget();
-        // kcal per serving; only complete recipes can be aimed at a target.
-        var kcal = new HashMap<UUID, Integer>();
-        if (target != null) {
+        var result = fillInto(plan, from, to, EnumSet.copyOf(request.mealTypes()), candidates, targets(request),
+                ownerId, false);
+        mealPlanRepository.flush();
+        return result;
+    }
+
+    /**
+     * The fill algorithm, shared with generated plans ({@code generated}): those use 1 serving per
+     * meal and may repeat a recipe across 7-day blocks but not within one, falling back to only
+     * avoiding repeats within the day when a block's pool runs dry. Saved plans never repeat.
+     */
+    MealPlanFillResult fillInto(MealPlan plan, LocalDate from, LocalDate to, Set<MealType> mealTypes,
+                                List<Recipe> candidates, List<Target> targets, UUID ownerId, boolean generated) {
+        // One serving's nutrients; only complete recipes can be aimed at a target.
+        var nutrients = new HashMap<UUID, Nutrients>();
+        if (!targets.isEmpty()) {
             for (var recipe : candidates) {
                 var nutrition = NutritionCalculator.forEntry(recipe);
                 if (nutrition.complete()) {
-                    kcal.put(recipe.getId(), nutrition.perServing().kcal().intValue());
+                    nutrients.put(recipe.getId(), nutrition.perServing());
                 }
             }
         }
-        var eligible = target == null ? candidates
-                : candidates.stream().filter(recipe -> kcal.containsKey(recipe.getId())).toList();
+        var eligible = targets.isEmpty() ? candidates
+                : candidates.stream().filter(recipe -> nutrients.containsKey(recipe.getId())).toList();
         Map<MealType, List<Recipe>> pools = mealTypes.stream().collect(Collectors.toMap(mealType -> mealType,
                 mealType -> eligible.stream().filter(recipe -> fits(recipe, mealType)).toList()));
 
@@ -177,17 +194,25 @@ public class MealPlanService {
             if (slots.isEmpty()) {
                 continue;
             }
-            var picks = draw(slots, pools, used);
-            var dayKcal = 0;
-            if (target != null) {
-                var budget = target - existingKcal(plan, day, ownerId);
+            var avoid = generated ? usedNearby(plan, day, slots, pools) : used;
+            var picks = draw(slots, pools, avoid);
+            if (!targets.isEmpty()) {
+                var existing = existingNutrients(plan, day, ownerId);
+                var best = gap(targets, existing.plus(sum(picks, nutrients)));
                 for (int i = 1; i < TARGET_DRAWS; i++) {
-                    var next = draw(slots, pools, used);
-                    if (Math.abs(sum(next, kcal) - budget) < Math.abs(sum(picks, kcal) - budget)) {
+                    var next = draw(slots, pools, avoid);
+                    var nextGap = gap(targets, existing.plus(sum(next, nutrients)));
+                    if (nextGap < best) {
                         picks = next;
+                        best = nextGap;
                     }
                 }
-                dayKcal = target - budget + sum(picks, kcal);
+                var dayTotal = existing.plus(sum(picks, nutrients));
+                var missed = targets.stream().filter(target -> target.missed(dayTotal)).map(target -> target.miss(dayTotal))
+                        .toList();
+                if (!missed.isEmpty()) {
+                    offTarget.add(new OffTargetDay(day, missed));
+                }
             }
             for (int i = 0; i < slots.size(); i++) {
                 var recipe = picks.get(i);
@@ -196,15 +221,26 @@ public class MealPlanService {
                     continue;
                 }
                 used.add(recipe.getId());
-                addTo(plan, recipe, day, slots.get(i), defaultServings(null, recipe), null);
+                addTo(plan, recipe, day, slots.get(i), generated ? 1 : defaultServings(null, recipe), null);
                 added++;
             }
-            if (target != null && Math.abs(dayKcal - target) * 10 > target) {
-                offTarget.add(new OffTargetDay(day, dayKcal));
-            }
         }
-        mealPlanRepository.flush();
         return new MealPlanFillResult(added, unfilled, candidates.size() - eligible.size(), offTarget);
+    }
+
+    /** Recipes already in this day's 7-day block, or only in this day when the block leaves a slot nothing. */
+    private static Set<UUID> usedNearby(MealPlan plan, LocalDate day, List<MealType> slots,
+                                        Map<MealType, List<Recipe>> pools) {
+        var block = ChronoUnit.DAYS.between(plan.getStartDate(), day) / 7;
+        var inBlock = plan.getEntries().stream()
+                .filter(entry -> ChronoUnit.DAYS.between(plan.getStartDate(), entry.getPlannedDate()) / 7 == block)
+                .map(entry -> entry.getRecipe().getId())
+                .collect(Collectors.toSet());
+        var enough = slots.stream().allMatch(slot -> pools.get(slot).stream().anyMatch(r -> !inBlock.contains(r.getId())));
+        return enough ? inBlock : plan.getEntries().stream()
+                .filter(entry -> entry.getPlannedDate().equals(day))
+                .map(entry -> entry.getRecipe().getId())
+                .collect(Collectors.toSet());
     }
 
     /** One random recipe per slot, never one already used or drawn for an earlier slot; null when none is left. */
@@ -222,18 +258,63 @@ public class MealPlanService {
         return picks;
     }
 
-    private static int sum(List<Recipe> picks, Map<UUID, Integer> kcal) {
-        return picks.stream().filter(Objects::nonNull).mapToInt(recipe -> kcal.get(recipe.getId())).sum();
+    /** A daily goal on one nutrient, per person. A minimum (fibre) is met by anything at or above it. */
+    record Target(String nutrient, Function<Nutrients, BigDecimal> amount, int goal, boolean minimum) {
+
+        /** Relative, so a gram of fibre and a kcal weigh the same against their own goals. */
+        double gap(Nutrients day) {
+            var diff = amount.apply(day).doubleValue() - goal;
+            return (minimum ? Math.max(0, -diff) : Math.abs(diff)) / goal;
+        }
+
+        boolean missed(Nutrients day) {
+            return gap(day) > 0.1;
+        }
+
+        NutrientMiss miss(Nutrients day) {
+            return new NutrientMiss(nutrient, amount.apply(day).setScale(0, RoundingMode.HALF_UP).intValue(), goal);
+        }
+    }
+
+    private static List<Target> targets(MealPlanFillRequest request) {
+        return targets(request.dailyKcalTarget(), request.dailyProteinG(), request.dailyCarbsG(),
+                request.dailyFibreG(), request.dailyFatG());
+    }
+
+    /** The goals given, in a fixed order; nulls are left out. */
+    static List<Target> targets(Integer kcal, Integer proteinG, Integer carbsG, Integer fibreG, Integer fatG) {
+        var targets = new ArrayList<Target>();
+        addTarget(targets, "kcal", Nutrients::kcal, kcal, false);
+        addTarget(targets, "proteinG", Nutrients::proteinG, proteinG, false);
+        addTarget(targets, "carbsG", Nutrients::carbsG, carbsG, false);
+        addTarget(targets, "fibreG", Nutrients::fibreG, fibreG, true);
+        addTarget(targets, "fatG", Nutrients::fatG, fatG, false);
+        return targets;
+    }
+
+    private static void addTarget(List<Target> targets, String nutrient, Function<Nutrients, BigDecimal> amount,
+                                  Integer goal, boolean minimum) {
+        if (goal != null) {
+            targets.add(new Target(nutrient, amount, goal, minimum));
+        }
+    }
+
+    private static double gap(List<Target> targets, Nutrients day) {
+        return targets.stream().mapToDouble(target -> target.gap(day)).sum();
+    }
+
+    private static Nutrients sum(List<Recipe> picks, Map<UUID, Nutrients> nutrients) {
+        return picks.stream().filter(Objects::nonNull).map(recipe -> nutrients.get(recipe.getId()))
+                .reduce(Nutrients.ZERO, Nutrients::plus);
     }
 
     /** One serving per entry; a recipe the viewer can no longer see counts as zero rather than leak. */
-    private static int existingKcal(MealPlan plan, LocalDate day, UUID viewerId) {
+    static Nutrients existingNutrients(MealPlan plan, LocalDate day, UUID viewerId) {
         return plan.getEntries().stream()
                 .filter(entry -> entry.getPlannedDate().equals(day) && RecipeService.isVisibleTo(entry.getRecipe(), viewerId))
                 .map(entry -> NutritionCalculator.forEntry(entry.getRecipe()).perServing())
                 .filter(Objects::nonNull)
-                .mapToInt(perServing -> perServing.kcal().intValue())
-                .sum();
+                .reduce(Nutrients.ZERO, Nutrients::plus);
     }
 
     @Transactional
@@ -338,7 +419,7 @@ public class MealPlanService {
      * ponytail: nutrition lazy-loads each entry's recipe ingredients (N+1); fine for one plan of
      * ~30 entries. Fetch-join them in the plan query if plans grow.
      */
-    private static MealPlanEntryDTO toEntryDto(MealPlanEntry entry, UUID viewerId) {
+    static MealPlanEntryDTO toEntryDto(MealPlanEntry entry, UUID viewerId) {
         var recipe = entry.getRecipe();
         var available = RecipeService.isVisibleTo(recipe, viewerId);
         return new MealPlanEntryDTO(entry.getId(), entry.getPlannedDate(), entry.getMealType(),

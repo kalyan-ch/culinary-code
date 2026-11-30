@@ -9,6 +9,7 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanFillResult;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.NutrientMiss;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.OffTargetDay;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSummary;
 import com.wb.culinaryCode.model.mealplan.MealType;
@@ -262,19 +263,23 @@ class MealPlanControllerTest {
     @DisplayName("POST /{id}/fill passes every field through")
     void fillPassesFields() throws Exception {
         var request = new MealPlanFillRequest(List.of(MealType.breakfast, MealType.snack), MON, MON.plusDays(2),
-                true, "quick", "Italian", 30, 2000);
-        when(service.fillPlan(PLAN_ID, request, USER_ID)).thenReturn(new MealPlanFillResult(0, List.of(), 3, List.of(new OffTargetDay(MON, 1500))));
+                true, "quick", "Italian", 30, 2000, 120, 200, 30, 70);
+        when(service.fillPlan(PLAN_ID, request, USER_ID)).thenReturn(new MealPlanFillResult(0, List.of(), 3,
+                List.of(new OffTargetDay(MON, List.of(new NutrientMiss("proteinG", 90, 120))))));
 
         mockMvc.perform(post("/api/v1/meal-plans/{id}/fill", PLAN_ID).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"mealTypes\":[\"breakfast\",\"snack\"],\"from\":\"2026-10-12\",\"to\":\"2026-10-14\","
                                 + "\"includePublished\":true,\"tag\":\"quick\",\"cuisine\":\"Italian\",\"maxTotalMinutes\":30,"
-                                + "\"dailyKcalTarget\":2000}"))
+                                + "\"dailyKcalTarget\":2000,\"dailyProteinG\":120,\"dailyCarbsG\":200,"
+                                + "\"dailyFibreG\":30,\"dailyFatG\":70}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.added").value(0))
                 .andExpect(jsonPath("$.unfilled").isEmpty())
                 .andExpect(jsonPath("$.excludedIncomplete").value(3))
                 .andExpect(jsonPath("$.offTarget[0].plannedDate").value("2026-10-12"))
-                .andExpect(jsonPath("$.offTarget[0].kcal").value(1500));
+                .andExpect(jsonPath("$.offTarget[0].missed[0].nutrient").value("proteinG"))
+                .andExpect(jsonPath("$.offTarget[0].missed[0].actual").value(90))
+                .andExpect(jsonPath("$.offTarget[0].missed[0].target").value(120));
     }
 
     @Test
