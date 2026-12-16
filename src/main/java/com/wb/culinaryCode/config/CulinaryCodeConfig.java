@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.time.Clock;
 import java.util.Random;
 import java.util.random.RandomGenerator;
 
@@ -35,6 +36,12 @@ public class CulinaryCodeConfig {
     @Bean
     public RandomGenerator randomGenerator() {
         return new Random();
+    }
+
+    /** Injected so tests can fix the time. */
+    @Bean
+    public Clock clock() {
+        return Clock.systemUTC();
     }
 
     @Bean

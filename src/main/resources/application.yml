@@ -25,6 +25,9 @@ server:
   forward-headers-strategy: framework
   servlet:
     session:
+      # Long enough that the Android app isn't signed out every half hour. Sessions live in
+      # memory, so a server restart still signs everyone out.
+      timeout: 30d
       cookie:
         http-only: true
         # Lax is what stands in for CSRF tokens here: the browser won't attach the session

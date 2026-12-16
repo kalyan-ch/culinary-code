@@ -33,6 +33,8 @@ public class NutritionProfile {
 
     public enum Goal { lose, maintain, gain }
 
+    public static final BigDecimal DEFAULT_EARN_BACK = new BigDecimal("0.50");
+
     @Id
     @Column(name = "user_id")
     private UUID userId;
@@ -56,4 +58,9 @@ public class NutritionProfile {
 
     @Convert(converter = CommaListConverter.class)
     private List<String> diets;
+
+    /** Share of the day's active calories added back to the budget, 0 to 1. */
+    @Column(name = "earn_back_factor")
+    @Builder.Default
+    private BigDecimal earnBackFactor = DEFAULT_EARN_BACK;
 }

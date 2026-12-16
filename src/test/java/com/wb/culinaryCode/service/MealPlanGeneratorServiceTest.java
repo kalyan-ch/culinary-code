@@ -197,7 +197,7 @@ class MealPlanGeneratorServiceTest {
     @DisplayName("profile: saved with targets, diets normalised, deletable; an unknown diet is a 400")
     void profileRoundTrip() {
         var request = new ProfileRequest(Sex.male, 30, new BigDecimal("180"), new BigDecimal("80"), Activity.moderate,
-                Goal.maintain, List.of(" Vegan", "vegan", "halal"));
+                Goal.maintain, List.of(" Vegan", "vegan", "halal"), null);
 
         var saved = profiles.saveProfile(request, owner);
         em.flush();
@@ -206,12 +206,13 @@ class MealPlanGeneratorServiceTest {
         assertThat(profiles.getProfile(owner)).hasValueSatisfying(profile -> {
             assertThat(profile.diets()).containsExactly("vegan", "halal");
             assertThat(profile.targets().kcal()).isEqualTo(2759);
+            assertThat(profile.earnBackFactor()).isEqualByComparingTo("0.5");
         });
         assertThat(saved.targets()).isEqualTo(profiles.getProfile(owner).orElseThrow().targets());
         profiles.deleteProfile(owner);
         assertThat(profiles.getProfile(owner)).isEmpty();
         assertThatThrownBy(() -> profiles.saveProfile(new ProfileRequest(Sex.male, 30, new BigDecimal("180"),
-                new BigDecimal("80"), Activity.moderate, Goal.maintain, List.of("paleo")), owner))
+                new BigDecimal("80"), Activity.moderate, Goal.maintain, List.of("paleo"), null), owner))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }

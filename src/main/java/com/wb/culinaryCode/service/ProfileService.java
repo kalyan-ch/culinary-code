@@ -39,6 +39,9 @@ public class ProfileService {
         profile.setActivity(request.activity());
         profile.setGoal(request.goal());
         profile.setDiets(diets(request.diets()));
+        if (request.earnBackFactor() != null) {
+            profile.setEarnBackFactor(request.earnBackFactor());
+        }
         return toDto(profileRepository.save(profile));
     }
 
@@ -62,6 +65,6 @@ public class ProfileService {
 
     private static ProfileDTO toDto(NutritionProfile p) {
         return new ProfileDTO(p.getSex(), p.getAge(), p.getHeightCm(), p.getWeightKg(), p.getActivity(), p.getGoal(),
-                p.getDiets(), TargetCalculator.forProfile(p));
+                p.getDiets(), p.getEarnBackFactor(), TargetCalculator.forProfile(p));
     }
 }

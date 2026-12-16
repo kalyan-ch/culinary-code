@@ -53,4 +53,14 @@ class TargetCalculatorTest {
         assertThat(TargetCalculator.forProfile(profile(Sex.male, 30, 180, 80, Activity.moderate, Goal.gain)).kcal())
                 .isEqualTo(3059);
     }
+
+    @Test
+    @DisplayName("lowTarget: only when losing 500 a day would cross the floor")
+    void lowTarget() {
+        // Maintenance 1111.8 − 500 is under 1200.
+        assertThat(TargetCalculator.lowTarget(profile(Sex.female, 60, 150, 45, Activity.sedentary, Goal.lose))).isTrue();
+        assertThat(TargetCalculator.lowTarget(profile(Sex.male, 30, 180, 80, Activity.moderate, Goal.lose))).isFalse();
+        assertThat(TargetCalculator.lowTarget(profile(Sex.female, 60, 150, 45, Activity.sedentary, Goal.maintain)))
+                .isFalse();
+    }
 }

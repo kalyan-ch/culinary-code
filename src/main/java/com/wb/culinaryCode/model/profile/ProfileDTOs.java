@@ -22,11 +22,15 @@ public final class ProfileDTOs {
     private ProfileDTOs() {
     }
 
-    /** Ranges match the table's CHECKs. A missing {@code diets} means none. */
+    /**
+     * Ranges match the table's CHECKs. A missing {@code diets} means none; a missing
+     * {@code earnBackFactor} keeps the current one (0.5 for a new profile).
+     */
     public record ProfileRequest(@NotNull Sex sex, @NotNull @Min(16) @Max(100) Integer age,
                                  @NotNull @DecimalMin("100") @DecimalMax("250") BigDecimal heightCm,
                                  @NotNull @DecimalMin("30") @DecimalMax("300") BigDecimal weightKg,
-                                 @NotNull Activity activity, @NotNull Goal goal, List<String> diets) {
+                                 @NotNull Activity activity, @NotNull Goal goal, List<String> diets,
+                                 @DecimalMin("0") @DecimalMax("1") BigDecimal earnBackFactor) {
     }
 
     /** Per day, per person: kcal and grams. */
@@ -34,6 +38,6 @@ public final class ProfileDTOs {
     }
 
     public record ProfileDTO(Sex sex, int age, BigDecimal heightCm, BigDecimal weightKg, Activity activity, Goal goal,
-                             List<String> diets, DailyTargets targets) {
+                             List<String> diets, BigDecimal earnBackFactor, DailyTargets targets) {
     }
 }
