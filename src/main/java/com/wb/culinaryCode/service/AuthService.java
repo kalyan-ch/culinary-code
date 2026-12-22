@@ -6,12 +6,14 @@ import com.wb.culinaryCode.model.auth.AuthDTOs.RegisterRequest;
 import com.wb.culinaryCode.model.auth.AuthDTOs.UserDTO;
 import com.wb.culinaryCode.model.recipe.RecipeUser;
 import com.wb.culinaryCode.security.AuthUser;
+import com.wb.culinaryCode.security.GoogleIdTokens;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -26,6 +28,8 @@ public class AuthService {
     private final RecipeUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
+    private final GoogleIdTokens googleIdTokens;
+    private final OAuthLoginService oauthLogin;
 
     private final SecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
 
@@ -62,12 +66,27 @@ public class AuthService {
 
         var authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password()));
+        startSession(authentication, req, res);
+        return UserDTO.of((AuthUser) authentication.getPrincipal());
+    }
 
+    /**
+     * Native "Sign in with Google" (the Android app): the same account resolution as the web
+     * redirect flow in {@code OAuthSuccessHandler}, but from an ID token the app already holds.
+     */
+    public UserDTO loginWithGoogle(String idToken, HttpServletRequest req, HttpServletResponse res) {
+        var google = googleIdTokens.verify(idToken);
+        var user = oauthLogin.resolve(OAuthLoginService.GOOGLE, google.subject(), google.email(), google.name(),
+                google.emailVerified()).user();
+        var principal = AuthUser.of(user);
+        startSession(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()), req, res);
+        return UserDTO.of(principal);
+    }
+
+    private void startSession(Authentication authentication, HttpServletRequest req, HttpServletResponse res) {
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, req, res);
-
-        return UserDTO.of((AuthUser) authentication.getPrincipal());
     }
 }

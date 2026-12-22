@@ -25,6 +25,10 @@ public final class AuthDTOs {
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {
     }
 
+    /** A Google ID token from a native app's "Sign in with Google". */
+    public record GoogleLoginRequest(@NotBlank String idToken) {
+    }
+
     public record UserDTO(UUID id, String email, String displayName) {
 
         public static UserDTO of(AuthUser user) {

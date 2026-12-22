@@ -1,5 +1,6 @@
 package com.wb.culinaryCode.controller.auth;
 
+import com.wb.culinaryCode.model.auth.AuthDTOs.GoogleLoginRequest;
 import com.wb.culinaryCode.model.auth.AuthDTOs.LoginRequest;
 import com.wb.culinaryCode.model.auth.AuthDTOs.RegisterRequest;
 import com.wb.culinaryCode.model.auth.AuthDTOs.UserDTO;
@@ -36,6 +37,13 @@ public class AuthController {
     public UserDTO login(@Valid @RequestBody LoginRequest request,
                          HttpServletRequest req, HttpServletResponse res) {
         return authService.login(request, req, res);
+    }
+
+    /** For native apps: exchanges a Google ID token for a session. The web uses the OAuth redirect flow instead. */
+    @PostMapping("/google")
+    public UserDTO loginWithGoogle(@Valid @RequestBody GoogleLoginRequest request,
+                                   HttpServletRequest req, HttpServletResponse res) {
+        return authService.loginWithGoogle(request.idToken(), req, res);
     }
 
     @GetMapping("/me")
