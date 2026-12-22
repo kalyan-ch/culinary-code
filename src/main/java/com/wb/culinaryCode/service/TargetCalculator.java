@@ -50,7 +50,8 @@ public final class TargetCalculator {
         return bmr * activity;
     }
 
-    private static int floor(NutritionProfile p) {
+    /** The lowest daily kcal treated as safe for this profile: 1,500 men, 1,200 women. */
+    public static int floor(NutritionProfile p) {
         return p.getSex() == Sex.male ? 1500 : 1200;
     }
 }

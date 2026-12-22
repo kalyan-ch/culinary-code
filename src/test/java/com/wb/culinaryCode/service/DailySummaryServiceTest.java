@@ -3,6 +3,10 @@ package com.wb.culinaryCode.service;
 import com.wb.culinaryCode.dao.ActivityDayRepository;
 import com.wb.culinaryCode.dao.FoodLogRepository;
 import com.wb.culinaryCode.dao.NutritionProfileRepository;
+import com.wb.culinaryCode.model.mealplan.PlanSettings;
+import com.wb.culinaryCode.model.mealplan.MealType;
+import com.wb.culinaryCode.model.mealplan.MealPlan;
+import com.wb.culinaryCode.dao.MealPlanRepository;
 import com.wb.culinaryCode.model.profile.NutritionProfile;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Activity;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Goal;
@@ -43,11 +47,14 @@ class DailySummaryServiceTest {
     @Mock
     private ActivityDayRepository activityRepository;
 
+    @Mock
+    private MealPlanRepository mealPlanRepository;
+
     private DailySummaryService service;
 
     @BeforeEach
     void setUp() {
-        service = new DailySummaryService(profileRepository, foodLogRepository, activityRepository);
+        service = new DailySummaryService(profileRepository, foodLogRepository, activityRepository, mealPlanRepository);
     }
 
     /** BMR 1780 × 1.2 = 2136, − 500 = 1636 kcal target. */
@@ -55,6 +62,16 @@ class DailySummaryServiceTest {
         when(profileRepository.findById(USER_ID)).thenReturn(Optional.of(NutritionProfile.builder().userId(USER_ID)
                 .sex(Sex.male).age(30).heightCm(new BigDecimal("180")).weightKg(new BigDecimal("80"))
                 .activity(Activity.sedentary).goal(Goal.lose).earnBackFactor(new BigDecimal(earnBack)).build()));
+    }
+
+    private void plans(MealPlan... plans) {
+        when(mealPlanRepository.findByUserIdAndStartDateLessThanEqualAndEndDateGreaterThanEqualOrderByStartDateDescCreatedAtDesc(
+                USER_ID, DAY, DAY)).thenReturn(List.of(plans));
+    }
+
+    private static MealPlan plan(String name, Integer kcal, Integer protein) {
+        return MealPlan.builder().name(name).settings(kcal == null ? null
+                : new PlanSettings(List.of(MealType.dinner), List.of(), kcal, protein, null, null, null, false, null)).build();
     }
 
     private static FoodLogEntry food(int kcal, String protein, boolean complete) {
@@ -81,6 +98,7 @@ class DailySummaryServiceTest {
         assertThat(summary.remainingKcal()).isEqualTo(1636 + 201 - 695);
         assertThat(summary.steps()).isEqualTo(8000);
         assertThat(summary.lowTarget()).isFalse();
+        assertThat(summary.targetSource()).isEqualTo("profile");
     }
 
     @Test
@@ -100,9 +118,59 @@ class DailySummaryServiceTest {
     }
 
     @Test
-    @DisplayName("no profile: 409, since there's no target to count against")
+    @DisplayName("a plan covering the day with a calorie target sets the target; unset macros scale from the formula")
+    void planTargetWins() {
+        profile("0.5");
+        plans(plan("No targets", null, null), plan("Cut", 1800, 150));
+        when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY)).thenReturn(List.of());
+        when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.empty());
+
+        var summary = service.summary(DAY, USER_ID);
+
+        assertThat(summary.targets().kcal()).isEqualTo(1800);
+        assertThat(summary.targets().proteinG()).isEqualTo(150);
+        // The formula's fat for 1636 kcal, scaled to 1800.
+        var formula = TargetCalculator.forProfile(profileRepository.findById(USER_ID).orElseThrow());
+        assertThat(summary.targets().fatG()).isEqualTo(Math.round(formula.fatG() * 1800f / 1636));
+        assertThat(summary.remainingKcal()).isEqualTo(1800);
+        assertThat(summary.targetSource()).isEqualTo("plan");
+        assertThat(summary.planName()).isEqualTo("Cut");
+        assertThat(summary.lowTarget()).isFalse();
+    }
+
+    @Test
+    @DisplayName("a plan target under the safe floor is flagged")
+    void planTargetBelowFloor() {
+        profile("0.5");
+        plans(plan("Crash", 1300, null));
+        when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY)).thenReturn(List.of());
+        when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.empty());
+
+        assertThat(service.summary(DAY, USER_ID).lowTarget()).isTrue(); // male floor is 1500
+    }
+
+    @Test
+    @DisplayName("no profile but a plan target: works, with unset macros at 0 and the default earn-back")
+    void planWithoutProfile() {
+        when(profileRepository.findById(USER_ID)).thenReturn(Optional.empty());
+        plans(plan("Cut", 1800, null));
+        when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY)).thenReturn(List.of());
+        when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.of(
+                ActivityDay.builder().steps(5000).activeKcal(200).build()));
+
+        var summary = service.summary(DAY, USER_ID);
+
+        assertThat(summary.targets().kcal()).isEqualTo(1800);
+        assertThat(summary.targets().proteinG()).isZero();
+        assertThat(summary.earnedBackKcal()).isEqualTo(100);
+        assertThat(summary.targetSource()).isEqualTo("plan");
+    }
+
+    @Test
+    @DisplayName("no profile and no plan target: 409, since there's no target to count against")
     void noProfile409() {
         when(profileRepository.findById(USER_ID)).thenReturn(Optional.empty());
+        plans();
 
         assertThatThrownBy(() -> service.summary(DAY, USER_ID))
                 .isInstanceOfSatisfying(ResponseStatusException.class,

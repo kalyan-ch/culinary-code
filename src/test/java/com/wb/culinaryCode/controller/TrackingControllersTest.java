@@ -154,7 +154,7 @@ class TrackingControllersTest {
     void dailySummary() throws Exception {
         when(summaries.summary(DAY, USER_ID)).thenReturn(new DailySummary(DAY, new DailyTargets(1636, 128, 150, 23, 55),
                 new Eaten(695, new BigDecimal("30.0"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, true),
-                8000, 401, new BigDecimal("0.50"), 201, 1142, false));
+                8000, 401, new BigDecimal("0.50"), 201, 1142, false, "plan", "Week of Dec 14"));
 
         mockMvc.perform(get("/api/v1/daily-summary").param("date", "2026-12-15"))
                 .andExpect(status().isOk())
@@ -163,6 +163,8 @@ class TrackingControllersTest {
                 .andExpect(jsonPath("$.eaten.kcal").value(695))
                 .andExpect(jsonPath("$.earnedBackKcal").value(201))
                 .andExpect(jsonPath("$.remainingKcal").value(1142))
-                .andExpect(jsonPath("$.lowTarget").value(false));
+                .andExpect(jsonPath("$.lowTarget").value(false))
+                .andExpect(jsonPath("$.targetSource").value("plan"))
+                .andExpect(jsonPath("$.planName").value("Week of Dec 14"));
     }
 }

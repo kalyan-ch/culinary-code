@@ -83,10 +83,12 @@ public final class TrackingDTOs {
 
     /**
      * remaining = targets.kcal + earnedBack − eaten.kcal, where earnedBack = earnBackFactor × activeKcal.
-     * {@code lowTarget} is true when the goal's deficit would take the target below the safe floor.
+     * {@code lowTarget} is true when the target is held at, or set below, the safe floor.
+     * {@code targetSource} is "plan" when a meal plan covering the day sets the calories (then
+     * {@code planName} names it), else "profile" for the formula's targets.
      */
     public record DailySummary(LocalDate date, DailyTargets targets, Eaten eaten, int steps, int activeKcal,
                                BigDecimal earnBackFactor, int earnedBackKcal, int remainingKcal,
-                               boolean lowTarget) {
+                               boolean lowTarget, String targetSource, String planName) {
     }
 }
