@@ -63,6 +63,9 @@ public class SecurityConfig {
                         // Browsing is open so a signed-out visitor can find published recipes.
                         // The service still decides what each viewer may see: with no session
                         // that is published recipes only. Creating and editing stay closed.
+                        // Web search spends the server's search quota, so it stays behind sign-in even
+                        // though it sits under the public recipe paths. Order matters: first match wins.
+                        .requestMatchers("/api/v1/recipe/web/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/recipe", "/api/v1/recipe/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/tags", "/api/v1/ingredients").permitAll()
                         .anyRequest().authenticated())

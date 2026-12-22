@@ -169,4 +169,11 @@ class SecurityRulesTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Google sign-in couldn't be verified"));
     }
+
+    @Test
+    @DisplayName("web recipe search needs a session, though recipe browsing is public")
+    void webRecipeSearchNeedsSession() throws Exception {
+        mockMvc.perform(get("/api/v1/recipe/web/search").param("q", "dal"))
+                .andExpect(status().isUnauthorized());
+    }
 }
