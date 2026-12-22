@@ -7,6 +7,8 @@ import jakarta.persistence.Embeddable;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,7 +29,9 @@ public class GroceryItemSource {
     @JoinColumn(name = "recipe_ingredient_id")
     private RecipeIngredient recipeIngredient;
 
+    // Mirrors the migration's ON DELETE CASCADE, so the H2 test schema behaves like Postgres.
     @ManyToOne(fetch = FetchType.LAZY)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "meal_plan_entry_id")
     private MealPlanEntry mealPlanEntry;
 

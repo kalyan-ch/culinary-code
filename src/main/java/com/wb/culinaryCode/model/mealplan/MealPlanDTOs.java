@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,8 +32,9 @@ public final class MealPlanDTOs {
     public record MealPlanSummary(UUID id, String name, LocalDate startDate, LocalDate endDate, int entryCount) {
     }
 
+    /** {@code settings} is what the guided flow was asked for; null for plans made without it. */
     public record MealPlanDetail(UUID id, String name, LocalDate startDate, LocalDate endDate,
-                                 List<MealPlanEntryDTO> entries) {
+                                 List<MealPlanEntryDTO> entries, PlanSettings settings) {
     }
 
     /**
@@ -97,13 +99,20 @@ public final class MealPlanDTOs {
 
     // --- Guided flow (PLAN_WIZARD_PLAN.md): generate a draft, then save it. ---
 
-    /** One meal of a draft; always 1 serving. */
-    public record DraftEntry(@NotNull LocalDate plannedDate, @NotNull MealType mealType, @NotNull UUID recipeId) {
+    /** One meal of a draft: 1 serving and no notes unless given (an edited plan keeps its own). */
+    public record DraftEntry(@NotNull LocalDate plannedDate, @NotNull MealType mealType, @NotNull UUID recipeId,
+                             @Positive Integer servings, @Size(max = 1000) String notes) {
+
+        public DraftEntry(LocalDate plannedDate, MealType mealType, UUID recipeId) {
+            this(plannedDate, mealType, recipeId, null, null);
+        }
     }
 
     /**
      * {@code keep} entries stay as they are and count towards their day's totals; {@code avoid}
      * recipes are never picked (a swap keeps everything else and avoids the swapped recipe).
+     * {@code fillEmpty} false leaves open slots empty: a draft of just the kept meals, as when
+     * an existing plan is reopened for editing. Null means true.
      */
     public record MealPlanGenerateRequest(@NotNull LocalDate startDate, @NotNull @Min(1) @Max(31) Integer days,
                                           @NotEmpty List<@NotNull MealType> mealTypes, List<String> diets,
@@ -111,7 +120,15 @@ public final class MealPlanDTOs {
                                           @Positive Integer dailyCarbsG, @Positive Integer dailyFibreG,
                                           @Positive Integer dailyFatG, Boolean includePublished,
                                           @Positive Integer maxTotalMinutes, List<@Valid @NotNull DraftEntry> keep,
-                                          List<UUID> avoid) {
+                                          List<UUID> avoid, Boolean fillEmpty) {
+
+        public MealPlanGenerateRequest(LocalDate startDate, Integer days, List<MealType> mealTypes, List<String> diets,
+                                       Integer dailyKcalTarget, Integer dailyProteinG, Integer dailyCarbsG,
+                                       Integer dailyFibreG, Integer dailyFatG, Boolean includePublished,
+                                       Integer maxTotalMinutes, List<DraftEntry> keep, List<UUID> avoid) {
+            this(startDate, days, mealTypes, diets, dailyKcalTarget, dailyProteinG, dailyCarbsG, dailyFibreG,
+                    dailyFatG, includePublished, maxTotalMinutes, keep, avoid, null);
+        }
     }
 
     /** One day's totals per person, and each target it misses by more than 10%. */
@@ -124,8 +141,14 @@ public final class MealPlanDTOs {
                                 List<MealPlanSlot> unfilled) {
     }
 
+    /** {@code entries} may be empty or leave slots open: a plan can be saved and filled in later. */
     public record MealPlanSaveRequest(@NotBlank String name, @NotNull LocalDate startDate, @NotNull LocalDate endDate,
-                                      @NotEmpty List<@Valid @NotNull DraftEntry> entries) {
+                                      @NotNull List<@Valid @NotNull DraftEntry> entries,
+                                      @Valid PlanSettings settings) {
+
+        public MealPlanSaveRequest(String name, LocalDate startDate, LocalDate endDate, List<DraftEntry> entries) {
+            this(name, startDate, endDate, entries, null);
+        }
     }
 
     public record SavedPlan(MealPlanDetail plan, UUID groceryListId) {

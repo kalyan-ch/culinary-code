@@ -10,6 +10,9 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanEntryDTO;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanGenerateRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSaveRequest;
 import com.wb.culinaryCode.model.mealplan.MealType;
+import com.wb.culinaryCode.model.grocery.GroceryListDTOs.GroceryItemCreateRequest;
+import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
+import com.wb.culinaryCode.model.mealplan.PlanSettings;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Activity;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Goal;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Sex;
@@ -176,6 +179,103 @@ class MealPlanGeneratorServiceTest {
             assertThat(item.quantity()).isEqualByComparingTo("1200");
             assertThat(item.unit()).isEqualTo("g");
         });
+    }
+
+    @Test
+    @DisplayName("generate with fillEmpty false: only the kept meals, every other slot left empty")
+    void generateWithoutFilling() {
+        var bowl = recipe("Bean bowl", beans, 600);
+        recipe("Other bowl", beans, 620);
+        var kept = new DraftEntry(MON, MealType.dinner, bowl.getId(), 2, "double batch");
+
+        var draft = generator.generate(new MealPlanGenerateRequest(MON, 3, List.of(MealType.dinner), List.of(), 600,
+                null, null, null, null, false, null, List.of(kept), List.of(), false), owner);
+
+        assertThat(draft.entries()).singleElement().satisfies(entry -> {
+            assertThat(entry.servings()).isEqualTo(2);
+            assertThat(entry.notes()).isEqualTo("double batch");
+        });
+        assertThat(draft.unfilled()).extracting(MealPlanSlot::plannedDate).containsExactly(MON.plusDays(1), MON.plusDays(2));
+    }
+
+    @Test
+    @DisplayName("save: the wizard's settings are stored with the plan and come back with it")
+    void saveKeepsSettings() {
+        var settings = new PlanSettings(List.of(MealType.lunch, MealType.dinner), List.of("vegetarian"), 1800, 120,
+                null, null, null, true, 30);
+
+        var saved = generator.save(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), List.of(), settings), owner);
+        em.flush();
+        em.clear();
+
+        assertThat(plans.findById(saved.plan().id()).orElseThrow().getSettings()).isEqualTo(settings);
+        assertThat(saved.plan().settings()).isEqualTo(settings);
+    }
+
+    @Test
+    @DisplayName("replace: name, dates, settings and meals change; the grocery list is rebuilt, keeping hand-added items")
+    void replaceRewritesPlan() {
+        var bowl = recipe("Bean bowl", beans, 600);
+        var stew = recipe("Beef stew", beef, 500);
+        var saved = generator.save(new MealPlanSaveRequest("Week", MON, MON.plusDays(6),
+                List.of(new DraftEntry(MON, MealType.dinner, bowl.getId()))), owner);
+        groceryLists.addItem(saved.groceryListId(), new GroceryItemCreateRequest("bin bags", null, null), owner);
+        em.flush();
+        em.clear();
+        var settings = new PlanSettings(List.of(MealType.dinner), List.of(), 2000, null, null, null, null, false, null);
+
+        var replaced = generator.replace(saved.plan().id(), new MealPlanSaveRequest(" Short week ", MON.plusDays(1),
+                MON.plusDays(3), List.of(new DraftEntry(MON.plusDays(2), MealType.dinner, stew.getId(), 3, "for guests")),
+                settings), owner);
+        em.flush();
+        em.clear();
+
+        var plan = replaced.plan();
+        assertThat(plan.name()).isEqualTo("Short week");
+        assertThat(plan.startDate()).isEqualTo(MON.plusDays(1));
+        assertThat(plan.endDate()).isEqualTo(MON.plusDays(3));
+        assertThat(plan.settings()).isEqualTo(settings);
+        assertThat(plan.entries()).singleElement().satisfies(entry -> {
+            assertThat(entry.recipeTitle()).isEqualTo("Beef stew");
+            assertThat(entry.servings()).isEqualTo(3);
+            assertThat(entry.notes()).isEqualTo("for guests");
+        });
+        assertThat(replaced.groceryListId()).isEqualTo(saved.groceryListId());
+        assertThat(groceryLists.getList(replaced.groceryListId(), owner).items())
+                .extracting(item -> item.name()).containsExactlyInAnyOrder("beef", "bin bags");
+    }
+
+    @Test
+    @DisplayName("replace: someone else's plan is a 404")
+    void replaceOthersPlan() {
+        var saved = generator.save(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), List.of()), owner);
+
+        assertThatThrownBy(() -> generator.replace(saved.plan().id(),
+                new MealPlanSaveRequest("Mine now", MON, MON.plusDays(6), List.of()), UUID.randomUUID()))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("save: a plan with no meals yet is saved, with an empty grocery list")
+    void saveEmptyPlan() {
+        var saved = generator.save(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), List.of()), owner);
+        em.flush();
+        em.clear();
+
+        assertThat(saved.plan().entries()).isEmpty();
+        assertThat(groceryLists.getList(saved.groceryListId(), owner).items()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("save request: no meals is valid, but the entries list itself is required")
+    void saveRequestValidation() {
+        try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            assertThat(validator.validate(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), List.of()))).isEmpty();
+            assertThat(validator.validate(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), null)))
+                    .extracting(violation -> violation.getPropertyPath().toString()).containsExactly("entries");
+        }
     }
 
     @Test

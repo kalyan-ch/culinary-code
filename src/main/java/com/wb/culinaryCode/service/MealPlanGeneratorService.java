@@ -1,5 +1,6 @@
 package com.wb.culinaryCode.service;
 
+import com.wb.culinaryCode.dao.GroceryListRepository;
 import com.wb.culinaryCode.dao.MealPlanRepository;
 import com.wb.culinaryCode.dao.RecipeRepository;
 import com.wb.culinaryCode.dao.spec.RecipeSpecifications;
@@ -55,6 +56,7 @@ public class MealPlanGeneratorService {
     private final GroceryListService groceryListService;
     private final MealPlanRepository mealPlanRepository;
     private final RecipeRepository recipeRepository;
+    private final GroceryListRepository groceryListRepository;
 
     /** Builds a draft on an unsaved plan; the read-only transaction guarantees nothing is written. */
     public MealPlanDraft generate(MealPlanGenerateRequest request, UUID ownerId) {
@@ -65,7 +67,8 @@ public class MealPlanGeneratorService {
 
         var diets = ProfileService.diets(request.diets());
         var avoid = Set.copyOf(Objects.requireNonNullElse(request.avoid(), List.of()));
-        var candidates = recipeRepository.findAll(Specification.allOf(
+        // fillEmpty false: no candidates, so open slots stay empty and come back as unfilled.
+        var candidates = Boolean.FALSE.equals(request.fillEmpty()) ? List.<Recipe>of() : recipeRepository.findAll(Specification.allOf(
                         Boolean.TRUE.equals(request.includePublished())
                                 ? RecipeSpecifications.visibleTo(ownerId) : RecipeSpecifications.ownedBy(ownerId),
                         RecipeSpecifications.maxTotalTime(request.maxTotalMinutes())))
@@ -96,13 +99,37 @@ public class MealPlanGeneratorService {
         var name = request.name().trim();
         var created = mealPlanService.createPlan(new MealPlanRequest(name, request.startDate(), request.endDate()), ownerId);
         var plan = mealPlanRepository.findByIdAndUserId(created.id(), ownerId).orElseThrow();
+        plan.setSettings(request.settings());
         addEntries(plan, request.entries(), ownerId);
         mealPlanRepository.flush();
         var list = groceryListService.createList(new GroceryListCreateRequest("Groceries for " + name, plan.getId()), ownerId);
         return new SavedPlan(mealPlanService.getPlan(plan.getId(), ownerId), list.id());
     }
 
-    /** One serving each. A recipe the caller can't see is a 404, as everywhere else. */
+    /**
+     * Saves an edited draft over an existing plan: name, dates, settings and meals are replaced,
+     * and its grocery list is rebuilt (keeping items added by hand), or made if it has none.
+     */
+    @Transactional
+    public SavedPlan replace(UUID planId, MealPlanSaveRequest request, UUID ownerId) {
+        var plan = mealPlanRepository.findByIdAndUserId(planId, ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meal plan not found"));
+        // Cleared first, so the new dates can't conflict with meals that are about to go anyway.
+        plan.getEntries().clear();
+        mealPlanRepository.flush();
+        var name = request.name().trim();
+        mealPlanService.updatePlan(planId, new MealPlanRequest(name, request.startDate(), request.endDate()), ownerId);
+        plan.setSettings(request.settings());
+        addEntries(plan, request.entries(), ownerId);
+        mealPlanRepository.flush();
+        var list = groceryListRepository.findFirstByMealPlanIdAndUserIdOrderByCreatedAtAsc(planId, ownerId)
+                .map(existing -> groceryListService.rebuild(existing.getId(), ownerId))
+                .orElseGet(() -> groceryListService.createList(
+                        new GroceryListCreateRequest("Groceries for " + name, planId), ownerId));
+        return new SavedPlan(mealPlanService.getPlan(planId, ownerId), list.id());
+    }
+
+    /** One serving each unless the entry says otherwise. A recipe the caller can't see is a 404, as everywhere else. */
     private void addEntries(MealPlan plan, List<DraftEntry> entries, UUID ownerId) {
         var recipes = recipeRepository.findAllById(entries.stream().map(DraftEntry::recipeId).distinct().toList())
                 .stream()
@@ -117,7 +144,8 @@ public class MealPlanGeneratorService {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe not found");
             }
             plan.getEntries().add(MealPlanEntry.builder().mealPlan(plan).recipe(recipe).plannedDate(entry.plannedDate())
-                    .mealType(entry.mealType()).servingsPlanned(1).build());
+                    .mealType(entry.mealType()).servingsPlanned(Objects.requireNonNullElse(entry.servings(), 1))
+                    .notes(entry.notes()).build());
         }
     }
 

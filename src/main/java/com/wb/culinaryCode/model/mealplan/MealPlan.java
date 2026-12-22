@@ -2,6 +2,7 @@ package com.wb.culinaryCode.model.mealplan;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -51,6 +52,10 @@ public class MealPlan {
 
     @Column(name = "updated_at", insertable = false, updatable = false)
     private Instant updatedAt;
+
+    /** What the guided flow was asked for; null for plans made without it. */
+    @Embedded
+    private PlanSettings settings;
 
     // mealType is left out on purpose: Postgres sorts it in enum order but H2 alphabetically
     // (dinner before lunch). MealPlanService sorts by date and meal type with a stable sort,

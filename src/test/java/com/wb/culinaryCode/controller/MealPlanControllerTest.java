@@ -89,7 +89,7 @@ class MealPlanControllerTest {
     }
 
     private static MealPlanDetail detail() {
-        return new MealPlanDetail(PLAN_ID, "Week", MON, MON.plusDays(6), List.of(entry()));
+        return new MealPlanDetail(PLAN_ID, "Week", MON, MON.plusDays(6), List.of(entry()), null);
     }
 
     @Test

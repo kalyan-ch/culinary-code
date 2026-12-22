@@ -13,4 +13,7 @@ public interface GroceryListRepository extends JpaRepository<GroceryList, UUID> 
     Optional<GroceryList> findByIdAndUserId(UUID id, UUID userId);
 
     List<GroceryList> findByUserIdOrderByCreatedAtDesc(UUID userId);
+
+    /** The list made from a plan, if any; the oldest when there are several. */
+    Optional<GroceryList> findFirstByMealPlanIdAndUserIdOrderByCreatedAtAsc(UUID mealPlanId, UUID userId);
 }

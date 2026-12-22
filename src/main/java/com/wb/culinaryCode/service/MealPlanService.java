@@ -411,7 +411,8 @@ public class MealPlanService {
                         .sorted(Comparator.comparing(MealPlanEntry::getPlannedDate)
                                 .thenComparing(MealPlanEntry::getMealType))
                         .map(entry -> toEntryDto(entry, viewerId))
-                        .toList());
+                        .toList(),
+                plan.getSettings());
     }
 
     /**
