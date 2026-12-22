@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -49,6 +50,22 @@ public class IngredientLineParser {
             "sheet", "sheet sheets",
             "stalk", "stalk stalks");
 
+    private static final Set<String> METRIC = Set.of("g", "kg", "ml", "l");
+
+    /** "250g", "about 200 ml", "1.5 kg/3lb": the first metric amount in an aside. */
+    private static final Pattern METRIC_ASIDE = Pattern.compile(
+            "(\\d+(?:\\.\\d+)?)\\s*(kg|kilograms?|g|grams?|gr|ml|millilit(?:er|re)s?|l|lit(?:er|re)s?)(?![a-z])",
+            Pattern.CASE_INSENSITIVE);
+
+    private record Conversion(BigDecimal factor, String unit) {
+    }
+
+    /** Imperial units with an exact metric equivalent. */
+    private static final Map<String, Conversion> EXACT = Map.of(
+            "oz", new Conversion(new BigDecimal("28.3495"), "g"),
+            "lb", new Conversion(new BigDecimal("453.592"), "g"),
+            "fl oz", new Conversion(new BigDecimal("29.5735"), "ml"));
+
     /** Curated names keyed by {@link #key}, so plural and case differences still match. */
     private final Map<String, String> curatedByKey = new HashMap<>();
 
@@ -76,11 +93,14 @@ public class IngredientLineParser {
                 rest = token.length > 1 ? token[1] : "";
             }
         }
+        // The amount as written ("2 cups", "8 fl. oz."), kept as a note if it's replaced by grams.
+        var written = text.substring(0, text.length() - rest.length()).trim();
         rest = rest.replaceFirst("^of ", "");
 
         // "(250g)" can sit anywhere, so asides come out first; then the name ends at the first comma.
         var notes = new ArrayList<String>();
         rest = extractAsides(rest, notes);
+        var amount = metricAmount(toNumber(quantity.group(1)), unit, written, notes);
         var nameAndNotes = rest.split(",", 2);
         if (nameAndNotes.length > 1) {
             notes.add(nameAndNotes[1].trim());
@@ -91,8 +111,44 @@ public class IngredientLineParser {
         if (name.isEmpty()) {
             name = text;
         }
-        return new ParsedLine(matchCatalogue(name), toNumber(quantity.group(1)), unit,
+        return new ParsedLine(matchCatalogue(name), amount.quantity(), amount.unit(),
                 notes.isEmpty() ? null : String.join(", ", notes));
+    }
+
+    private record Amount(BigDecimal quantity, String unit) {
+    }
+
+    /**
+     * Metric where the recipe gives it: a metric aside ("2 cups (250g) flour") wins over a
+     * non-metric amount, which moves into the notes; ounces, pounds and fluid ounces convert
+     * exactly. Cups and spoons stay, since their grams depend on the ingredient.
+     */
+    private static Amount metricAmount(BigDecimal quantity, String unit, String written, List<String> notes) {
+        if (unit != null && METRIC.contains(unit)) {
+            return new Amount(quantity, unit);
+        }
+        for (int i = 0; i < notes.size(); i++) {
+            var aside = METRIC_ASIDE.matcher(notes.get(i));
+            if (aside.find()) {
+                notes.remove(i);
+                notes.add(0, written);
+                return new Amount(new BigDecimal(aside.group(1)), metricUnit(aside.group(2)));
+            }
+        }
+        var exact = unit == null ? null : EXACT.get(unit);
+        if (exact != null) {
+            notes.add(0, written);
+            return new Amount(quantity.multiply(exact.factor()).setScale(0, RoundingMode.HALF_UP), exact.unit());
+        }
+        return new Amount(quantity, unit);
+    }
+
+    private static String metricUnit(String token) {
+        var t = token.toLowerCase();
+        return t.startsWith("kg") || t.startsWith("kilo") ? "kg"
+                : t.startsWith("m") ? "ml"
+                : t.startsWith("l") ? "l"
+                : "g";
     }
 
     /**

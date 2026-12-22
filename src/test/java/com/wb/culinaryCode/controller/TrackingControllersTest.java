@@ -13,6 +13,7 @@ import com.wb.culinaryCode.security.AuthUser;
 import com.wb.culinaryCode.service.DailySummaryService;
 import com.wb.culinaryCode.service.FoodLogService;
 import com.wb.culinaryCode.service.HealthDataService;
+import com.wb.culinaryCode.service.ProgressService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +67,7 @@ class TrackingControllersTest {
         var validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
         mockMvc = MockMvcBuilders.standaloneSetup(new FoodLogController(foodLog),
-                        new HealthDataController(health, summaries))
+                        new HealthDataController(health, summaries, mock(ProgressService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())

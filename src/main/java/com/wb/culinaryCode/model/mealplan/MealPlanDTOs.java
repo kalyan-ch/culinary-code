@@ -114,7 +114,7 @@ public final class MealPlanDTOs {
      * {@code fillEmpty} false leaves open slots empty: a draft of just the kept meals, as when
      * an existing plan is reopened for editing. Null means true.
      */
-    public record MealPlanGenerateRequest(@NotNull LocalDate startDate, @NotNull @Min(1) @Max(31) Integer days,
+    public record MealPlanGenerateRequest(@NotNull LocalDate startDate, @NotNull @Min(1) @Max(182) Integer days,
                                           @NotEmpty List<@NotNull MealType> mealTypes, List<String> diets,
                                           @Positive Integer dailyKcalTarget, @Positive Integer dailyProteinG,
                                           @Positive Integer dailyCarbsG, @Positive Integer dailyFibreG,

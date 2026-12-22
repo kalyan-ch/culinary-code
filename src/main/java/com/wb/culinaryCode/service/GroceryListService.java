@@ -25,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -57,7 +58,8 @@ public class GroceryListService {
     public List<GroceryListSummary> listLists(UUID ownerId) {
         return groceryListRepository.findByUserIdOrderByCreatedAtDesc(ownerId).stream()
                 .map(list -> new GroceryListSummary(list.getId(), list.getName(), planId(list),
-                        list.getItems().size(), (int) list.getItems().stream().filter(GroceryListItem::isChecked).count()))
+                        list.getItems().size(), (int) list.getItems().stream().filter(GroceryListItem::isChecked).count(),
+                        list.getFromDate(), list.getToDate()))
                 .toList();
     }
 
@@ -71,8 +73,15 @@ public class GroceryListService {
         if (request.mealPlanId() != null) {
             var plan = mealPlanRepository.findByIdAndUserId(request.mealPlanId(), ownerId)
                     .orElseThrow(() -> notFound("Meal plan not found"));
+            if ((request.fromDate() == null) != (request.toDate() == null)
+                    || request.fromDate() != null && (request.toDate().isBefore(request.fromDate())
+                    || request.fromDate().isBefore(plan.getStartDate()) || request.toDate().isAfter(plan.getEndDate()))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The list's dates must fall within the plan's");
+            }
             list.setMealPlan(plan);
-            generate(plan, ownerId).forEach(item -> attach(list, item));
+            list.setFromDate(request.fromDate());
+            list.setToDate(request.toDate());
+            generate(plan, ownerId, list.getFromDate(), list.getToDate()).forEach(item -> attach(list, item));
         }
         return toDetail(groceryListRepository.save(list), ownerId);
     }
@@ -105,7 +114,7 @@ public class GroceryListService {
                 .map(GroceryListService::key)
                 .collect(Collectors.toSet());
         list.getItems().removeIf(item -> !item.isAddedManually());
-        for (var item : generate(list.getMealPlan(), ownerId)) {
+        for (var item : generate(list.getMealPlan(), ownerId, list.getFromDate(), list.getToDate())) {
             item.setChecked(ticked.contains(key(item)));
             attach(list, item);
         }
@@ -147,9 +156,17 @@ public class GroceryListService {
      * Recipes the owner can no longer see are skipped: listing their ingredients would leak them.
      */
     static List<GroceryListItem> generate(MealPlan plan, UUID ownerId) {
+        return generate(plan, ownerId, null, null);
+    }
+
+    /** Only the entries from {@code from} to {@code to}, inclusive; both null for the whole plan. */
+    static List<GroceryListItem> generate(MealPlan plan, UUID ownerId, LocalDate from, LocalDate to) {
         var ingredients = new LinkedHashMap<UUID, Ingredient>();
         var groups = new LinkedHashMap<UUID, Map<String, List<Line>>>();
         for (var entry : plan.getEntries()) {
+            if (from != null && (entry.getPlannedDate().isBefore(from) || entry.getPlannedDate().isAfter(to))) {
+                continue;
+            }
             var recipe = entry.getRecipe();
             if (!RecipeService.isVisibleTo(recipe, ownerId) || recipe.getRecipeIngredients() == null) {
                 continue;
@@ -214,8 +231,8 @@ public class GroceryListService {
     }
 
     /** The items a list made from {@code plan} would have, for a plan that isn't saved yet. */
-    static List<GroceryItemDTO> preview(MealPlan plan, UUID ownerId) {
-        return generate(plan, ownerId).stream()
+    static List<GroceryItemDTO> preview(MealPlan plan, UUID ownerId, LocalDate from, LocalDate to) {
+        return generate(plan, ownerId, from, to).stream()
                 .sorted(Comparator.comparing(GroceryListItem::name, String.CASE_INSENSITIVE_ORDER))
                 .map(item -> toItemDto(item, ownerId))
                 .toList();
@@ -272,7 +289,8 @@ public class GroceryListService {
                 list.getItems().stream()
                         .sorted(Comparator.comparing(GroceryListItem::name, String.CASE_INSENSITIVE_ORDER))
                         .map(item -> toItemDto(item, viewerId))
-                        .toList());
+                        .toList(),
+                list.getFromDate(), list.getToDate());
     }
 
     // ponytail: recipe titles lazy-load each source's entry and recipe (N+1); fine for one list.

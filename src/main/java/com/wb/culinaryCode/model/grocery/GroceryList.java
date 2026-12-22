@@ -19,6 +19,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -46,6 +47,13 @@ public class GroceryList {
     private MealPlan mealPlan;
 
     private String name;
+
+    /** The part of the plan it's for, both inclusive; both null for the whole plan. */
+    @Column(name = "from_date")
+    private LocalDate fromDate;
+
+    @Column(name = "to_date")
+    private LocalDate toDate;
 
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;

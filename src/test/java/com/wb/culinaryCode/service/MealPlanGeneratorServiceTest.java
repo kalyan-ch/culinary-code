@@ -11,6 +11,7 @@ import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanGenerateRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSaveRequest;
 import com.wb.culinaryCode.model.mealplan.MealType;
 import com.wb.culinaryCode.model.grocery.GroceryListDTOs.GroceryItemCreateRequest;
+import com.wb.culinaryCode.model.grocery.GroceryListDTOs.GroceryListCreateRequest;
 import com.wb.culinaryCode.model.mealplan.MealPlanDTOs.MealPlanSlot;
 import com.wb.culinaryCode.model.mealplan.PlanSettings;
 import com.wb.culinaryCode.model.profile.NutritionProfile.Activity;
@@ -202,7 +203,7 @@ class MealPlanGeneratorServiceTest {
     @DisplayName("save: the wizard's settings are stored with the plan and come back with it")
     void saveKeepsSettings() {
         var settings = new PlanSettings(List.of(MealType.lunch, MealType.dinner), List.of("vegetarian"), 1800, 120,
-                null, null, null, true, 30);
+                null, null, null, true, 30, Goal.lose, new BigDecimal("85.0"));
 
         var saved = generator.save(new MealPlanSaveRequest("Week", MON, MON.plusDays(6), List.of(), settings), owner);
         em.flush();
@@ -222,7 +223,8 @@ class MealPlanGeneratorServiceTest {
         groceryLists.addItem(saved.groceryListId(), new GroceryItemCreateRequest("bin bags", null, null), owner);
         em.flush();
         em.clear();
-        var settings = new PlanSettings(List.of(MealType.dinner), List.of(), 2000, null, null, null, null, false, null);
+        var settings = new PlanSettings(List.of(MealType.dinner), List.of(), 2000, null, null, null, null, false, null,
+                Goal.maintain, null);
 
         var replaced = generator.replace(saved.plan().id(), new MealPlanSaveRequest(" Short week ", MON.plusDays(1),
                 MON.plusDays(3), List.of(new DraftEntry(MON.plusDays(2), MealType.dinner, stew.getId(), 3, "for guests")),
@@ -254,6 +256,38 @@ class MealPlanGeneratorServiceTest {
                 new MealPlanSaveRequest("Mine now", MON, MON.plusDays(6), List.of()), UUID.randomUUID()))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("save: a plan longer than a week gets its first week's grocery list, with only that week's meals")
+    void saveLongPlanMakesWeekOneList() {
+        var bowl = recipe("Bean bowl", beans, 600);
+        var stew = recipe("Beef stew", beef, 500);
+        var saved = generator.save(new MealPlanSaveRequest("Cut", MON, MON.plusDays(83), List.of(
+                new DraftEntry(MON, MealType.dinner, bowl.getId()),
+                new DraftEntry(MON.plusDays(9), MealType.dinner, stew.getId()))), owner);
+        em.flush();
+        em.clear();
+
+        var list = groceryLists.getList(saved.groceryListId(), owner);
+        assertThat(list.name()).isEqualTo("Groceries for Cut, week 1");
+        assertThat(list.fromDate()).isEqualTo(MON);
+        assertThat(list.toDate()).isEqualTo(MON.plusDays(6));
+        assertThat(list.items()).extracting(item -> item.name()).containsExactly("beans");
+    }
+
+    @Test
+    @DisplayName("grocery list: a week of a plan; dates outside the plan are a 400")
+    void weeklyListRange() {
+        var saved = generator.save(new MealPlanSaveRequest("Cut", MON, MON.plusDays(27), List.of()), owner);
+
+        var week2 = groceryLists.createList(new GroceryListCreateRequest("Week 2", saved.plan().id(), MON.plusDays(7),
+                MON.plusDays(13)), owner);
+        assertThat(week2.fromDate()).isEqualTo(MON.plusDays(7));
+        assertThatThrownBy(() -> groceryLists.createList(new GroceryListCreateRequest("Too late", saved.plan().id(),
+                MON.plusDays(25), MON.plusDays(31)), owner))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
@@ -297,7 +331,7 @@ class MealPlanGeneratorServiceTest {
     @DisplayName("profile: saved with targets, diets normalised, deletable; an unknown diet is a 400")
     void profileRoundTrip() {
         var request = new ProfileRequest(Sex.male, 30, new BigDecimal("180"), new BigDecimal("80"), Activity.moderate,
-                Goal.maintain, List.of(" Vegan", "vegan", "halal"), null);
+                List.of(" Vegan", "vegan", "halal"), null);
 
         var saved = profiles.saveProfile(request, owner);
         em.flush();
@@ -305,14 +339,15 @@ class MealPlanGeneratorServiceTest {
 
         assertThat(profiles.getProfile(owner)).hasValueSatisfying(profile -> {
             assertThat(profile.diets()).containsExactly("vegan", "halal");
-            assertThat(profile.targets().kcal()).isEqualTo(2759);
+            assertThat(profile.targetsByGoal().get(Goal.maintain).kcal()).isEqualTo(2759);
+            assertThat(profile.targetsByGoal().get(Goal.lose).kcal()).isEqualTo(2259);
             assertThat(profile.earnBackFactor()).isEqualByComparingTo("0.5");
         });
-        assertThat(saved.targets()).isEqualTo(profiles.getProfile(owner).orElseThrow().targets());
+        assertThat(saved.targetsByGoal()).isEqualTo(profiles.getProfile(owner).orElseThrow().targetsByGoal());
         profiles.deleteProfile(owner);
         assertThat(profiles.getProfile(owner)).isEmpty();
         assertThatThrownBy(() -> profiles.saveProfile(new ProfileRequest(Sex.male, 30, new BigDecimal("180"),
-                new BigDecimal("80"), Activity.moderate, Goal.maintain, List.of("paleo"), null), owner))
+                new BigDecimal("80"), Activity.moderate, List.of("paleo"), null), owner))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }

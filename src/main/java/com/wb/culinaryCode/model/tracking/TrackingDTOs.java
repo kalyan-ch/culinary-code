@@ -1,6 +1,7 @@
 package com.wb.culinaryCode.model.tracking;
 
 import com.wb.culinaryCode.model.mealplan.MealType;
+import com.wb.culinaryCode.model.profile.NutritionProfile;
 import com.wb.culinaryCode.model.profile.ProfileDTOs.DailyTargets;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -91,4 +92,24 @@ public final class TrackingDTOs {
                                BigDecimal earnBackFactor, int earnedBackKcal, int remainingKcal,
                                boolean lowTarget, String targetSource, String planName) {
     }
+
+    /**
+     * One way of reaching the goal weight: a daily deficit (negative for a surplus), the days it
+     * takes at that rate, and the date. {@code days} and {@code reachBy} are null when the rate
+     * moves away from the goal or there's no goal weight. {@code basedOnDays}: logged days used.
+     */
+    public record Estimate(int dailyDeficitKcal, Integer days, LocalDate reachBy, int basedOnDays) {
+    }
+
+    /**
+     * Where the user is against their plan's goal weight. {@code planned}: at the day's target
+     * against maintenance. {@code recent}: at the average actually logged lately; null with fewer
+     * than {@link #MIN_RECENT_DAYS} logged days.
+     */
+    public record Progress(BigDecimal currentWeightKg, LocalDate weighedOn, BigDecimal goalWeightKg,
+                           NutritionProfile.Goal goal, String planName, int maintenanceKcal, int targetKcal,
+                           Estimate planned, Estimate recent) {
+    }
+
+    public static final int MIN_RECENT_DAYS = 3;
 }

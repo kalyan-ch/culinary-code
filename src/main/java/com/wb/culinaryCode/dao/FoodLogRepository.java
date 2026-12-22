@@ -12,6 +12,8 @@ public interface FoodLogRepository extends JpaRepository<FoodLogEntry, UUID> {
 
     List<FoodLogEntry> findByUserIdAndEatenOnOrderByCreatedAtAsc(UUID userId, LocalDate eatenOn);
 
+    List<FoodLogEntry> findByUserIdAndEatenOnBetween(UUID userId, LocalDate from, LocalDate to);
+
     Optional<FoodLogEntry> findFirstByUserIdAndPlanEntryId(UUID userId, UUID planEntryId);
 
     /** Empty when the entry is missing or someone else's. */

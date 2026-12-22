@@ -35,3 +35,8 @@ server:
         same-site: lax
         # Overridden to true in prod, where everything is HTTPS.
         secure: ${COOKIE_SECURE:false}
+
+app:
+  # Web search for recipes to fill plans (WebRecipeService); search is off until this is set.
+  recipe-search:
+    brave-api-key: ${BRAVE_SEARCH_API_KEY:}

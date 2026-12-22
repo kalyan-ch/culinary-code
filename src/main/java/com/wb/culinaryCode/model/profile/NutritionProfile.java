@@ -53,9 +53,6 @@ public class NutritionProfile {
     @Enumerated(EnumType.STRING)
     private Activity activity;
 
-    @Enumerated(EnumType.STRING)
-    private Goal goal;
-
     @Convert(converter = CommaListConverter.class)
     private List<String> diets;
 

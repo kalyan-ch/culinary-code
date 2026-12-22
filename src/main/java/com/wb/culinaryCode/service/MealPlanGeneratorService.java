@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
@@ -89,7 +90,9 @@ public class MealPlanGeneratorService {
                 .sorted(Comparator.comparing(MealPlanEntry::getPlannedDate).thenComparing(MealPlanEntry::getMealType))
                 .map(entry -> MealPlanService.toEntryDto(entry, ownerId))
                 .toList();
-        return new MealPlanDraft(start, end, entries, days, GroceryListService.preview(plan, ownerId),
+        var week = firstWeek(start, end);
+        return new MealPlanDraft(start, end, entries, days,
+                GroceryListService.preview(plan, ownerId, week == null ? null : start, week),
                 result.excludedIncomplete(), result.unfilled());
     }
 
@@ -102,8 +105,22 @@ public class MealPlanGeneratorService {
         plan.setSettings(request.settings());
         addEntries(plan, request.entries(), ownerId);
         mealPlanRepository.flush();
-        var list = groceryListService.createList(new GroceryListCreateRequest("Groceries for " + name, plan.getId()), ownerId);
+        var list = groceryListService.createList(listFor(name, plan.getId(), request.startDate(), request.endDate()),
+                ownerId);
         return new SavedPlan(mealPlanService.getPlan(plan.getId(), ownerId), list.id());
+    }
+
+    /** A plan's list, or its first week's when it runs longer; the rest are made week by week. */
+    private static GroceryListCreateRequest listFor(String name, UUID planId, LocalDate start, LocalDate end) {
+        var week = firstWeek(start, end);
+        return week == null ? new GroceryListCreateRequest("Groceries for " + name, planId)
+                : new GroceryListCreateRequest("Groceries for " + name + ", week 1", planId, start, week);
+    }
+
+    /** The last day of the first week, or null when the plan is a week or less. */
+    static LocalDate firstWeek(LocalDate start, LocalDate end) {
+        var week = start.plusDays(6);
+        return week.isBefore(end) ? week : null;
     }
 
     /**
@@ -125,7 +142,7 @@ public class MealPlanGeneratorService {
         var list = groceryListRepository.findFirstByMealPlanIdAndUserIdOrderByCreatedAtAsc(planId, ownerId)
                 .map(existing -> groceryListService.rebuild(existing.getId(), ownerId))
                 .orElseGet(() -> groceryListService.createList(
-                        new GroceryListCreateRequest("Groceries for " + name, planId), ownerId));
+                        listFor(name, planId, request.startDate(), request.endDate()), ownerId));
         return new SavedPlan(mealPlanService.getPlan(planId, ownerId), list.id());
     }
 

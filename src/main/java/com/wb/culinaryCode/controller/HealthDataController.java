@@ -3,6 +3,7 @@ package com.wb.culinaryCode.controller;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.ActivityDTO;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.ActivityRequest;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.DailySummary;
+import com.wb.culinaryCode.model.tracking.TrackingDTOs.Progress;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.WeightBatch;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.WeightDTO;
 import com.wb.culinaryCode.model.tracking.TrackingDTOs.WorkoutBatch;
@@ -10,6 +11,7 @@ import com.wb.culinaryCode.model.tracking.TrackingDTOs.WorkoutDTO;
 import com.wb.culinaryCode.security.AuthUser;
 import com.wb.culinaryCode.service.DailySummaryService;
 import com.wb.culinaryCode.service.HealthDataService;
+import com.wb.culinaryCode.service.ProgressService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -39,6 +41,7 @@ public class HealthDataController {
 
     private final HealthDataService healthDataService;
     private final DailySummaryService dailySummaryService;
+    private final ProgressService progressService;
 
     @PostMapping("/weight")
     public List<WeightDTO> saveWeights(@Valid @RequestBody WeightBatch batch, @AuthenticationPrincipal AuthUser user) {
@@ -79,6 +82,13 @@ public class HealthDataController {
                                      @RequestParam(defaultValue = "UTC") ZoneId zone,
                                      @AuthenticationPrincipal AuthUser user) {
         return healthDataService.workouts(from, to, zone, user.id());
+    }
+
+    /** Time to the plan's goal weight, at the planned and the recently logged deficit. */
+    @GetMapping("/progress")
+    public Progress progress(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate date,
+                             @AuthenticationPrincipal AuthUser user) {
+        return progressService.progress(date, user.id());
     }
 
     @GetMapping("/daily-summary")

@@ -28,13 +28,18 @@ class IngredientLineParserTest {
             1 t salt                             | 1    | tsp   | salt              | ~
             1 c. milk                            | 1    | cup   | milk              | ~
             100g plain flour                     | 100  | g     | plain flour       | ~
-            1 lb chicken thighs                  | 1    | lb    | chicken thighs    | ~
-            2 pounds chicken thighs              | 2    | lb    | chicken thighs    | ~
-            8 fl. oz. water                      | 8    | fl oz | water             | ~
-            4 ounces feta                        | 4    | oz    | feta              | ~
+            1 lb chicken thighs                  | 454  | g     | chicken thighs    | 1 lb
+            2 pounds chicken thighs              | 907  | g     | chicken thighs    | 2 pounds
+            8 fl. oz. water                      | 237  | ml    | water             | 8 fl. oz.
+            4 ounces feta                        | 113  | g     | feta              | 4 ounces
             2 cloves garlic, minced              | 2    | clove | garlic            | minced
             1 can chickpeas                      | 1    | ~     | can chickpeas     | ~
-            2 cups (250g) plain flour            | 2    | cup   | plain flour       | 250g
+            2 cups (250g) plain flour            | 250  | g     | plain flour       | 2 cups
+            1 cup basmati rice (200 grams)       | 200  | g     | basmati rice      | 1 cup
+            1 cup milk (about 240 ml), warm      | 240  | ml    | milk              | 1 cup, warm
+            7 oz (200 g) feta, crumbled          | 200  | g     | feta              | 7 oz, crumbled
+            200g (1 cup) rice                    | 200  | g     | rice              | 1 cup
+            1 cup flour (sifted)                 | 1    | cup   | flour             | sifted
             1 cup of milk                        | 1    | cup   | milk              | ~
             3 large Eggs, beaten (room temp)     | 3    | ~     | eggs              | room temp, beaten
             2 Tomatoes                           | 2    | ~     | tomato            | ~

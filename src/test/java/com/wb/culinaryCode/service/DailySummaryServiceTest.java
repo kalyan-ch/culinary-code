@@ -54,14 +54,15 @@ class DailySummaryServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DailySummaryService(profileRepository, foodLogRepository, activityRepository, mealPlanRepository);
+        service = new DailySummaryService(profileRepository, foodLogRepository, activityRepository,
+                new ActivePlans(mealPlanRepository));
     }
 
-    /** BMR 1780 × 1.2 = 2136, − 500 = 1636 kcal target. */
+    /** BMR 1780 × 1.2 = 2136 (maintain); − 500 = 1636 kcal (lose). */
     private void profile(String earnBack) {
         when(profileRepository.findById(USER_ID)).thenReturn(Optional.of(NutritionProfile.builder().userId(USER_ID)
                 .sex(Sex.male).age(30).heightCm(new BigDecimal("180")).weightKg(new BigDecimal("80"))
-                .activity(Activity.sedentary).goal(Goal.lose).earnBackFactor(new BigDecimal(earnBack)).build()));
+                .activity(Activity.sedentary).earnBackFactor(new BigDecimal(earnBack)).build()));
     }
 
     private void plans(MealPlan... plans) {
@@ -71,7 +72,15 @@ class DailySummaryServiceTest {
 
     private static MealPlan plan(String name, Integer kcal, Integer protein) {
         return MealPlan.builder().name(name).settings(kcal == null ? null
-                : new PlanSettings(List.of(MealType.dinner), List.of(), kcal, protein, null, null, null, false, null)).build();
+                : new PlanSettings(List.of(MealType.dinner), List.of(), kcal, protein, null, null, null, false, null,
+                null, null)).build();
+    }
+
+    /** The most recent plan, outside today, whose goal carries over to days no plan covers. */
+    private void latestGoal(Goal goal) {
+        when(mealPlanRepository.findByUserIdOrderByStartDateDescCreatedAtDesc(USER_ID)).thenReturn(List.of(
+                MealPlan.builder().name("Last month").settings(new PlanSettings(List.of(MealType.dinner), List.of(),
+                        null, null, null, null, null, false, null, goal, null)).build()));
     }
 
     private static FoodLogEntry food(int kcal, String protein, boolean complete) {
@@ -83,6 +92,7 @@ class DailySummaryServiceTest {
     @DisplayName("remaining = target + factor × active kcal − eaten")
     void remaining() {
         profile("0.5");
+        latestGoal(Goal.lose);
         when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY))
                 .thenReturn(List.of(food(600, "30.0", true), food(95, null, true)));
         when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.of(
@@ -105,6 +115,7 @@ class DailySummaryServiceTest {
     @DisplayName("no activity uploaded yet: zero steps and nothing earned back; a partial entry marks eaten incomplete")
     void noActivity() {
         profile("1");
+        latestGoal(Goal.lose);
         when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY))
                 .thenReturn(List.of(food(300, null, false)));
         when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.empty());
@@ -115,6 +126,19 @@ class DailySummaryServiceTest {
         assertThat(summary.earnedBackKcal()).isZero();
         assertThat(summary.remainingKcal()).isEqualTo(1636 - 300);
         assertThat(summary.eaten().complete()).isFalse();
+    }
+
+    @Test
+    @DisplayName("no plan has a goal: the profile's formula for maintain")
+    void noPlanGoalMeansMaintain() {
+        profile("0.5");
+        when(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(USER_ID, DAY)).thenReturn(List.of());
+        when(activityRepository.findByUserIdAndDay(USER_ID, DAY)).thenReturn(Optional.empty());
+
+        var summary = service.summary(DAY, USER_ID);
+
+        assertThat(summary.targets().kcal()).isEqualTo(2136);
+        assertThat(summary.targetSource()).isEqualTo("profile");
     }
 
     @Test
@@ -129,9 +153,9 @@ class DailySummaryServiceTest {
 
         assertThat(summary.targets().kcal()).isEqualTo(1800);
         assertThat(summary.targets().proteinG()).isEqualTo(150);
-        // The formula's fat for 1636 kcal, scaled to 1800.
-        var formula = TargetCalculator.forProfile(profileRepository.findById(USER_ID).orElseThrow());
-        assertThat(summary.targets().fatG()).isEqualTo(Math.round(formula.fatG() * 1800f / 1636));
+        // The formula's fat (no plan goal, so maintain: 2136 kcal), scaled to 1800.
+        var formula = TargetCalculator.forProfile(profileRepository.findById(USER_ID).orElseThrow(), Goal.maintain);
+        assertThat(summary.targets().fatG()).isEqualTo(Math.round(formula.fatG() * 1800f / 2136));
         assertThat(summary.remainingKcal()).isEqualTo(1800);
         assertThat(summary.targetSource()).isEqualTo("plan");
         assertThat(summary.planName()).isEqualTo("Cut");

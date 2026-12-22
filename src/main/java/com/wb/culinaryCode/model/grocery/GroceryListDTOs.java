@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,7 +16,13 @@ public final class GroceryListDTOs {
     }
 
     /** With {@code mealPlanId} the list is generated from that plan; without it, it's a casual list. */
-    public record GroceryListCreateRequest(@NotBlank String name, UUID mealPlanId) {
+    /** {@code fromDate}/{@code toDate}: only that part of the plan (e.g. one week); both null for all of it. */
+    public record GroceryListCreateRequest(@NotBlank String name, UUID mealPlanId, LocalDate fromDate,
+                                           LocalDate toDate) {
+
+        public GroceryListCreateRequest(String name, UUID mealPlanId) {
+            this(name, mealPlanId, null, null);
+        }
     }
 
     public record GroceryListRenameRequest(@NotBlank String name) {
@@ -27,11 +34,12 @@ public final class GroceryListDTOs {
     public record GroceryItemCheckRequest(@NotNull Boolean checked) {
     }
 
-    public record GroceryListSummary(UUID id, String name, UUID mealPlanId, int itemCount, int checkedCount) {
+    public record GroceryListSummary(UUID id, String name, UUID mealPlanId, int itemCount, int checkedCount,
+                                     LocalDate fromDate, LocalDate toDate) {
     }
 
     public record GroceryListDetail(UUID id, String name, UUID mealPlanId, String mealPlanName,
-                                    List<GroceryItemDTO> items) {
+                                    List<GroceryItemDTO> items, LocalDate fromDate, LocalDate toDate) {
     }
 
     /** {@code recipes} names the planned recipes the item is for; empty for manual items. */

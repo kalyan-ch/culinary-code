@@ -53,7 +53,8 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class MealPlanService {
 
-    static final int MAX_PLAN_DAYS = 31;
+    /** 26 weeks: long enough for a weight-loss phase. */
+    static final int MAX_PLAN_DAYS = 182;
     /** Random combinations tried per day when aiming at a calorie target; the closest is kept. */
     private static final int TARGET_DRAWS = 200;
 

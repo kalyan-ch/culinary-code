@@ -2,7 +2,6 @@ package com.wb.culinaryCode.service;
 
 import com.wb.culinaryCode.dao.ActivityDayRepository;
 import com.wb.culinaryCode.dao.FoodLogRepository;
-import com.wb.culinaryCode.dao.MealPlanRepository;
 import com.wb.culinaryCode.dao.NutritionProfileRepository;
 import com.wb.culinaryCode.model.mealplan.MealPlan;
 import com.wb.culinaryCode.model.mealplan.PlanSettings;
@@ -22,6 +21,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -40,29 +40,27 @@ public class DailySummaryService {
     private final NutritionProfileRepository profileRepository;
     private final FoodLogRepository foodLogRepository;
     private final ActivityDayRepository activityRepository;
-    private final MealPlanRepository mealPlanRepository;
+    private final ActivePlans activePlans;
 
     /**
-     * The target is the meal plan's for that day when one sets calories, else the profile's.
-     * 409 when there's neither, since there's nothing to count against.
+     * The target is the day's plan's calories when it sets them; otherwise the profile's formula
+     * for the plan's goal (or the latest plan's, else maintain). 409 when there's neither a
+     * plan target nor a profile, since there's nothing to count against.
      */
     public DailySummary summary(LocalDate date, UUID userId) {
         var profile = profileRepository.findById(userId);
-        var plan = mealPlanRepository
-                .findByUserIdAndStartDateLessThanEqualAndEndDateGreaterThanEqualOrderByStartDateDescCreatedAtDesc(
-                        userId, date, date)
-                .stream()
-                .filter(p -> p.getSettings() != null && p.getSettings().dailyKcalTarget() != null)
-                .findFirst();
+        var plan = activePlans.covering(userId, date, ActivePlans::hasKcalTarget);
         if (plan.isEmpty() && profile.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Set up your nutrition profile, or give today's meal plan a calorie target");
         }
-        var formula = profile.map(TargetCalculator::forProfile);
+        var goal = plan.map(p -> p.getSettings().goal()).filter(Objects::nonNull)
+                .orElseGet(() -> activePlans.goal(userId, date));
+        var formula = profile.map(p -> TargetCalculator.forProfile(p, goal));
         var targets = plan.map(p -> fromPlan(p.getSettings(), formula.orElse(null))).orElseGet(formula::orElseThrow);
         var lowTarget = plan.isPresent()
                 ? targets.kcal() < profile.map(TargetCalculator::floor).orElse(1200)
-                : TargetCalculator.lowTarget(profile.orElseThrow());
+                : TargetCalculator.lowTarget(profile.orElseThrow(), goal);
 
         var eaten = eaten(foodLogRepository.findByUserIdAndEatenOnOrderByCreatedAtAsc(userId, date));
         var activity = activityRepository.findByUserIdAndDay(userId, date);

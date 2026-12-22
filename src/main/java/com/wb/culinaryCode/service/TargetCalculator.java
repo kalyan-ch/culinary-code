@@ -13,16 +13,17 @@ public final class TargetCalculator {
     private TargetCalculator() {
     }
 
-    public static DailyTargets forProfile(NutritionProfile p) {
+    /** The goal is the plan's: the same person can be cutting in one plan and maintaining in the next. */
+    public static DailyTargets forProfile(NutritionProfile p, NutritionProfile.Goal goal) {
         var kg = p.getWeightKg().doubleValue();
         var maintenance = maintenance(p);
         var floor = floor(p);
-        var kcal = (int) Math.round(switch (p.getGoal()) {
+        var kcal = (int) Math.round(switch (goal) {
             case lose -> Math.max(maintenance - 500, Math.min(floor, maintenance));
             case maintain -> maintenance;
             case gain -> maintenance + 300;
         });
-        var protein = (int) Math.round(kg * (p.getGoal() == NutritionProfile.Goal.maintain ? 1.2 : 1.6));
+        var protein = (int) Math.round(kg * (goal == NutritionProfile.Goal.maintain ? 1.2 : 1.6));
         var fat = (int) Math.round(kcal * 0.3 / 9);
         var carbs = Math.max(0, (int) Math.round((kcal - protein * 4 - fat * 9) / 4.0));
         var fibre = (int) Math.round(kcal * 14 / 1000.0);
@@ -33,13 +34,13 @@ public final class TargetCalculator {
      * True when losing at 500 kcal a day would go below the floor, so the target was held at
      * the floor instead. Common general guidance, not a medical rule: worth checking with a doctor.
      */
-    public static boolean lowTarget(NutritionProfile p) {
-        return p.getGoal() == NutritionProfile.Goal.lose && maintenance(p) - 500 < floor(p);
+    public static boolean lowTarget(NutritionProfile p, NutritionProfile.Goal goal) {
+        return goal == NutritionProfile.Goal.lose && maintenance(p) - 500 < floor(p);
     }
 
-    private static double maintenance(NutritionProfile p) {
-        var bmr = 10 * p.getWeightKg().doubleValue() + 6.25 * p.getHeightCm().doubleValue() - 5 * p.getAge()
-                + (p.getSex() == Sex.male ? 5 : -161);
+    /** Daily burn at the profile's activity level: Mifflin–St Jeor × activity factor. */
+    public static double maintenance(NutritionProfile p) {
+        var bmr = bmr(p);
         var activity = switch (p.getActivity()) {
             case sedentary -> 1.2;
             case light -> 1.375;
@@ -48,6 +49,12 @@ public final class TargetCalculator {
             case very_active -> 1.9;
         };
         return bmr * activity;
+    }
+
+    /** Resting burn, Mifflin–St Jeor. */
+    public static double bmr(NutritionProfile p) {
+        return 10 * p.getWeightKg().doubleValue() + 6.25 * p.getHeightCm().doubleValue() - 5 * p.getAge()
+                + (p.getSex() == Sex.male ? 5 : -161);
     }
 
     /** The lowest daily kcal treated as safe for this profile: 1,500 men, 1,200 women. */

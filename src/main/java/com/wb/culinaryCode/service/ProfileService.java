@@ -2,6 +2,8 @@ package com.wb.culinaryCode.service;
 
 import com.wb.culinaryCode.dao.NutritionProfileRepository;
 import com.wb.culinaryCode.model.profile.NutritionProfile;
+import com.wb.culinaryCode.model.profile.NutritionProfile.Goal;
+import com.wb.culinaryCode.model.profile.ProfileDTOs.DailyTargets;
 import com.wb.culinaryCode.model.profile.ProfileDTOs;
 import com.wb.culinaryCode.model.profile.ProfileDTOs.ProfileDTO;
 import com.wb.culinaryCode.model.profile.ProfileDTOs.ProfileRequest;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -37,7 +40,6 @@ public class ProfileService {
         profile.setHeightCm(request.heightCm());
         profile.setWeightKg(request.weightKg());
         profile.setActivity(request.activity());
-        profile.setGoal(request.goal());
         profile.setDiets(diets(request.diets()));
         if (request.earnBackFactor() != null) {
             profile.setEarnBackFactor(request.earnBackFactor());
@@ -64,7 +66,11 @@ public class ProfileService {
     }
 
     private static ProfileDTO toDto(NutritionProfile p) {
-        return new ProfileDTO(p.getSex(), p.getAge(), p.getHeightCm(), p.getWeightKg(), p.getActivity(), p.getGoal(),
-                p.getDiets(), p.getEarnBackFactor(), TargetCalculator.forProfile(p));
+        var targets = new EnumMap<Goal, DailyTargets>(Goal.class);
+        for (var goal : Goal.values()) {
+            targets.put(goal, TargetCalculator.forProfile(p, goal));
+        }
+        return new ProfileDTO(p.getSex(), p.getAge(), p.getHeightCm(), p.getWeightKg(), p.getActivity(),
+                p.getDiets(), p.getEarnBackFactor(), targets);
     }
 }

@@ -60,7 +60,7 @@ class GroceryListControllerTest {
     @DisplayName("POST / returns 201 with a Location header for a list made from a plan")
     void createReturns201() throws Exception {
         when(service.createList(new GroceryListCreateRequest("Groceries", PLAN_ID), USER_ID))
-                .thenReturn(new GroceryListDetail(LIST_ID, "Groceries", PLAN_ID, "Week", List.of()));
+                .thenReturn(new GroceryListDetail(LIST_ID, "Groceries", PLAN_ID, "Week", List.of(), null, null));
 
         mockMvc.perform(post("/api/v1/grocery-lists").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Groceries\",\"mealPlanId\":\"" + PLAN_ID + "\"}"))
@@ -73,7 +73,7 @@ class GroceryListControllerTest {
     @DisplayName("POST / without a meal plan makes a casual list")
     void createCasualList() throws Exception {
         when(service.createList(new GroceryListCreateRequest("Odds and ends", null), USER_ID))
-                .thenReturn(new GroceryListDetail(LIST_ID, "Odds and ends", null, null, List.of()));
+                .thenReturn(new GroceryListDetail(LIST_ID, "Odds and ends", null, null, List.of(), null, null));
 
         mockMvc.perform(post("/api/v1/grocery-lists").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Odds and ends\"}"))

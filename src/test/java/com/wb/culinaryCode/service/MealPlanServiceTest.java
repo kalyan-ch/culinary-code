@@ -224,12 +224,12 @@ class MealPlanServiceTest {
     }
 
     @Test
-    @DisplayName("a plan may span 31 days but not 32")
-    void thirtyOneDayCap() {
+    @DisplayName("a plan may span 26 weeks (182 days) but not 183")
+    void twentySixWeekCap() {
         when(mealPlanRepository.save(any(MealPlan.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        service.createPlan(new MealPlanRequest("Month", MON, MON.plusDays(30)), USER_ID);
-        assertStatus(() -> service.createPlan(new MealPlanRequest("Too long", MON, MON.plusDays(31)), USER_ID),
+        service.createPlan(new MealPlanRequest("Half a year", MON, MON.plusDays(181)), USER_ID);
+        assertStatus(() -> service.createPlan(new MealPlanRequest("Too long", MON, MON.plusDays(182)), USER_ID),
                 HttpStatus.BAD_REQUEST);
     }
 
