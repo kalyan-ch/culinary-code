@@ -15,6 +15,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import java.time.Duration;
+import org.springframework.http.MediaType;
+import org.springframework.http.CacheControl;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,6 +47,18 @@ public class RecipeController {
 
     private final RecipeService recipeService;
     private final RecipeImportService recipeImportService;
+
+    /** An imported recipe's stored image; 404 when there's none or the viewer can't see the recipe. */
+    @GetMapping("/{recipeId}/image")
+    public ResponseEntity<byte[]> getImage(@PathVariable UUID recipeId, @AuthenticationPrincipal AuthUser user) {
+        return recipeService.getImage(recipeId, viewerId(user))
+                .map(image -> ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(image.getContentType()))
+                        // A day in the browser; private, since the recipe may be.
+                        .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePrivate())
+                        .body(image.getData()))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
 
     @GetMapping("/{recipeId}")
     public ResponseEntity<RecipeDetailDTO> getRecipeById(@PathVariable UUID recipeId,

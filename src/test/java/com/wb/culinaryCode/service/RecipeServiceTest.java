@@ -44,6 +44,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -74,6 +75,9 @@ class RecipeServiceTest {
 
     private RecipeService recipeService;
 
+    @Mock
+    private RecipeImageService recipeImages;
+
     @BeforeEach
     void setUp() {
         // The real ModelMapper bean, so the RecipeIngredient -> IngredientsDTO PropertyMap
@@ -82,7 +86,8 @@ class RecipeServiceTest {
                 recipeRepository,
                 ingredientRepository,
                 tagRepository,
-                new CulinaryCodeConfig().modelMapper());
+                new CulinaryCodeConfig().modelMapper(),
+                recipeImages);
     }
 
     private void echoSave() {
@@ -867,5 +872,40 @@ class RecipeServiceTest {
 
             assertThat(detail.getTags()).isNotNull().isEmpty();
         }
+    }
+
+    @Test
+    @DisplayName("create: an imported recipe's image is stored and served from our API; a typed-in recipe's is left alone")
+    void importedImageIsStored() {
+        when(recipeRepository.save(any(Recipe.class))).thenAnswer(inv -> {
+            Recipe r = inv.getArgument(0);
+            if (r.getId() == null) r.setId(UUID.fromString("30000000-0000-0000-0000-0000000000aa"));
+            return r;
+        });
+        when(recipeImages.store(any(), eq("https://site.example/dal.jpg")))
+                .thenReturn("/api/v1/recipe/30000000-0000-0000-0000-0000000000aa/image");
+
+        var imported = recipeService.createRecipe(RecipeCreateRequest.builder().title("Dal")
+                .imageUrl("https://site.example/dal.jpg").sourceUrl("https://site.example/dal").build(), USER_ID);
+        assertThat(imported.getImageUrl()).isEqualTo("/api/v1/recipe/30000000-0000-0000-0000-0000000000aa/image");
+
+        var typed = recipeService.createRecipe(RecipeCreateRequest.builder().title("Toast")
+                .imageUrl("https://elsewhere.example/toast.jpg").build(), USER_ID);
+        assertThat(typed.getImageUrl()).isEqualTo("https://elsewhere.example/toast.jpg");
+        verify(recipeImages, times(1)).store(any(), any());
+    }
+
+    @Test
+    @DisplayName("image: only when the viewer may see the recipe")
+    void imageFollowsVisibility() {
+        var id = UUID.randomUUID();
+        var stranger = UUID.randomUUID();
+        when(recipeRepository.findById(id)).thenReturn(Optional.of(
+                Recipe.builder().id(id).userId(USER_ID).title("Secret").published(false).build()));
+        lenient().when(recipeImages.find(id)).thenReturn(Optional.of(new com.wb.culinaryCode.model.recipe.RecipeImage()));
+
+        assertThat(recipeService.getImage(id, USER_ID)).isPresent();
+        assertThat(recipeService.getImage(id, stranger)).isEmpty();
+        assertThat(recipeService.getImage(id, null)).isEmpty();
     }
 }

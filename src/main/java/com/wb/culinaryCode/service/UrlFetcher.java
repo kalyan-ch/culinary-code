@@ -16,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -48,6 +49,19 @@ public class UrlFetcher {
                     : HttpResponse.BodySubscribers.replacing(null),
             MAX_BYTES);
 
+    /** Image types we store; anything else (SVG included, which can carry script) is refused. */
+    private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif");
+
+    /** Reads the body only for a 2xx response of an image type we store. */
+    private static final HttpResponse.BodyHandler<byte[]> IMAGE_ONLY = HttpResponse.BodyHandlers.limiting(
+            info -> info.statusCode() / 100 == 2 && IMAGE_TYPES.contains(contentType(info))
+                    ? HttpResponse.BodyHandlers.ofByteArray().apply(info)
+                    : HttpResponse.BodySubscribers.replacing(null),
+            MAX_BYTES);
+
+    public record FetchedImage(byte[] bytes, String contentType) {
+    }
+
     private final HttpClient client = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(TIMEOUT)
@@ -55,6 +69,16 @@ public class UrlFetcher {
 
     /** The page's HTML, or a 400 (bad or blocked URL) / 502 (the site wouldn't give us a page). */
     public String fetchHtml(String url) {
+        return fetch(url, HTML_ONLY, "text/html,application/xhtml+xml").body();
+    }
+
+    /** An image (JPEG, PNG, WebP or GIF, up to the size cap), with the same address checks as pages. */
+    public FetchedImage fetchImage(String url) {
+        var response = fetch(url, IMAGE_ONLY, "image/webp,image/png,image/jpeg,image/gif");
+        return new FetchedImage(response.body(), contentType(response));
+    }
+
+    private <T> HttpResponse<T> fetch(String url, HttpResponse.BodyHandler<T> handler, String accept) {
         long deadline = System.nanoTime() + TIMEOUT.toNanos();
         URI uri;
         try {
@@ -64,7 +88,7 @@ public class UrlFetcher {
         }
 
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-            var response = send(uri, deadline);
+            var response = send(uri, deadline, handler, accept);
             int status = response.statusCode();
             if (status >= 300 && status < 400) {
                 var location = response.headers().firstValue("Location").orElseThrow(UrlFetcher::unreadable);
@@ -77,7 +101,7 @@ public class UrlFetcher {
             if (response.body() == null) {
                 throw unreadable();
             }
-            return response.body();
+            return response;
         }
         throw unreadable();
     }
@@ -111,15 +135,15 @@ public class UrlFetcher {
         }
     }
 
-    private HttpResponse<String> send(URI uri, long deadline) {
+    private <T> HttpResponse<T> send(URI uri, long deadline, HttpResponse.BodyHandler<T> handler, String accept) {
         var request = HttpRequest.newBuilder(uri)
                 .header("User-Agent", USER_AGENT)
-                .header("Accept", "text/html,application/xhtml+xml")
+                .header("Accept", accept)
                 .GET()
                 .build();
         // get() with the remaining budget rather than HttpRequest.timeout(), which stops counting
         // once headers arrive; this bounds the body download too.
-        var future = client.sendAsync(request, HTML_ONLY);
+        var future = client.sendAsync(request, handler);
         try {
             return future.get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
         } catch (InterruptedException e) {
@@ -131,6 +155,14 @@ public class UrlFetcher {
             log.warn("Recipe import couldn't read {}: {}", uri, e.toString());
             throw unreadable();
         }
+    }
+
+    private static String contentType(HttpResponse.ResponseInfo info) {
+        return info.headers().firstValue("Content-Type").orElse("").split(";")[0].trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String contentType(HttpResponse<?> response) {
+        return response.headers().firstValue("Content-Type").orElse("").split(";")[0].trim().toLowerCase(Locale.ROOT);
     }
 
     private static boolean isSuccessfulHtml(HttpResponse.ResponseInfo info) {

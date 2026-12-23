@@ -70,4 +70,33 @@ class RecipeJsonLdParserTest {
         assertThat(RecipeJsonLdParser.parse(fixture("no-recipe.html"))).isEmpty();
         assertThat(RecipeJsonLdParser.parse("<html></html>")).isEmpty();
     }
+
+    @Test
+    @DisplayName("parseSingle: one recipe with ingredients; round-ups, ingredient-less recipes and plain pages are rejected")
+    void parseSingle() {
+        var one = "<script type=\"application/ld+json\">{\"@type\":\"Recipe\",\"name\":\"Dal\",\"recipeIngredient\":[\"lentils\"]}</script>";
+        var two = "<script type=\"application/ld+json\">{\"@graph\":[{\"@type\":\"Recipe\",\"name\":\"A\",\"recipeIngredient\":[\"x\"]},"
+                + "{\"@type\":\"Recipe\",\"name\":\"B\",\"recipeIngredient\":[\"y\"]}]}</script>";
+        var bare = "<script type=\"application/ld+json\">{\"@type\":\"Recipe\",\"name\":\"Teaser\"}</script>";
+
+        assertThat(RecipeJsonLdParser.parseSingle(one)).hasValueSatisfying(r -> assertThat(r.title()).isEqualTo("Dal"));
+        assertThat(RecipeJsonLdParser.parseSingle(two)).isEmpty();
+        assertThat(RecipeJsonLdParser.parseSingle(bare)).isEmpty();
+        assertThat(RecipeJsonLdParser.parseSingle("<html>no data</html>")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("recipeLinks: an ItemList's urls are trusted; else only links whose path says recipe, never tags or images")
+    void recipeLinks() {
+        var listed = "<script type=\"application/ld+json\">{\"@type\":\"ItemList\",\"itemListElement\":["
+                + "{\"url\":\"https://a.com/lemon-orzo\"},{\"item\":{\"@id\":\"https://a.com/chicken-curry\"}}]}</script>";
+        assertThat(RecipeJsonLdParser.recipeLinks(listed, "https://a.com/roundup", 5))
+                .containsExactly("https://a.com/lemon-orzo", "https://a.com/chicken-curry");
+
+        var anchors = "<a href=\"/recipes/orzo\">x</a><a href='https://b.com/recipe/dal'>y</a>"
+                + "<a href=\"/category/recipes/\">c</a><a href=\"/recipes/photo.jpg\">i</a><a href=\"/about\">a</a>"
+                + "<a href=\"https://a.com/roundup\">self</a>";
+        assertThat(RecipeJsonLdParser.recipeLinks(anchors, "https://a.com/roundup", 5))
+                .containsExactly("https://a.com/recipes/orzo", "https://b.com/recipe/dal");
+    }
 }

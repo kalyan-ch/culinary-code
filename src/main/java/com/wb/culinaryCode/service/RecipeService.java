@@ -7,6 +7,7 @@ import com.wb.culinaryCode.dao.spec.RecipeSpecifications;
 import com.wb.culinaryCode.exception.RecipeNotFoundException;
 import com.wb.culinaryCode.model.recipe.Ingredient;
 import com.wb.culinaryCode.model.recipe.Recipe;
+import com.wb.culinaryCode.model.recipe.RecipeImage;
 import com.wb.culinaryCode.model.recipe.RecipeIngredient;
 import com.wb.culinaryCode.model.recipe.RecipeSourceType;
 import com.wb.culinaryCode.model.recipe.RecipeStep;
@@ -45,6 +46,7 @@ public class RecipeService {
     private final IngredientRepository ingredientRepository;
     private final TagRepository tagRepository;
     private final ModelMapper modelMapper;
+    private final RecipeImageService recipeImages;
 
     public Optional<RecipeDetailDTO> getRecipeById(UUID recipeId, UUID viewerId) {
         return recipeRepository.findById(recipeId)
@@ -95,7 +97,19 @@ public class RecipeService {
         replaceChildren(recipe, request.getIngredients(), request.getSteps(), request.getTags(), ownerId);
 
         var saved = recipeRepository.save(recipe);
+        // An imported recipe's image is copied in, so its page never loads from the original site.
+        if (saved.getSourceUrl() != null && RecipeImageService.isRemote(saved.getImageUrl())) {
+            saved.setImageUrl(recipeImages.store(saved.getId(), saved.getImageUrl()));
+            saved = recipeRepository.save(saved);
+        }
         return toDetailDto(saved, ownerId);
+    }
+
+    /** The stored image, when the viewer may see the recipe; empty otherwise, never revealing it exists. */
+    public Optional<RecipeImage> getImage(UUID recipeId, UUID viewerId) {
+        return recipeRepository.findById(recipeId)
+                .filter(recipe -> isVisibleTo(recipe, viewerId))
+                .flatMap(recipe -> recipeImages.find(recipeId));
     }
 
     @Transactional

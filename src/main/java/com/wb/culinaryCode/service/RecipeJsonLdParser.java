@@ -6,11 +6,15 @@ import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,6 +59,106 @@ public final class RecipeJsonLdParser {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * The page's recipe only when it describes exactly one, with ingredients: a single recipe page.
+     * A round-up ("40 high-protein dinners") marks up several, or none, and is rejected.
+     */
+    public static Optional<ScrapedRecipe> parseSingle(String html) {
+        var recipes = new ArrayList<JsonNode>();
+        var blocks = LD_JSON.matcher(html);
+        while (blocks.find()) {
+            collectRecipes(read(blocks.group(1)), recipes);
+        }
+        if (recipes.size() != 1) {
+            return Optional.empty();
+        }
+        var scraped = toScraped(recipes.getFirst(), html);
+        return scraped.ingredientLines().isEmpty() ? Optional.empty() : Optional.of(scraped);
+    }
+
+    private static final Pattern ANCHOR = Pattern.compile("<a\\s[^>]*?href\\s*=\\s*[\"']([^\"'#\\s]+)", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NOT_A_RECIPE = Pattern.compile(
+            "/(tag|tags|category|categories|author|page|search|collections?)/|/feed/?$|\\.(jpe?g|png|webp|gif|pdf)$",
+            Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Recipe links inside a round-up page, at most {@code limit}, in page order: its structured
+     * list (an ItemList's urls) when it has one, else links whose path mentions a recipe. Each is
+     * absolute http(s), not the page itself, and not a tag, category or author page.
+     */
+    public static List<String> recipeLinks(String html, String pageUrl, int limit) {
+        var hrefs = new LinkedHashSet<String>();
+        var blocks = LD_JSON.matcher(html);
+        while (blocks.find()) {
+            collectListUrls(read(blocks.group(1)), hrefs);
+        }
+        var structured = !hrefs.isEmpty();
+        if (!structured) {
+            var anchors = ANCHOR.matcher(html);
+            while (anchors.find()) {
+                hrefs.add(anchors.group(1));
+            }
+        }
+        var base = URI.create(pageUrl);
+        var links = new LinkedHashSet<String>();
+        for (var href : hrefs) {
+            URI uri;
+            try {
+                uri = base.resolve(href.replace("&amp;", "&").trim());
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            var url = uri.toString();
+            var path = uri.getPath();
+            if (!url.matches("(?i)https?://\\S+") || url.equals(pageUrl) || path == null || path.length() < 2
+                    || NOT_A_RECIPE.matcher(url).find()) {
+                continue;
+            }
+            // Plain anchors only count when their path says recipe; a structured list is trusted as is.
+            if (!structured && !path.toLowerCase(Locale.ROOT).contains("recipe")) {
+                continue;
+            }
+            links.add(url);
+            if (links.size() == limit) {
+                break;
+            }
+        }
+        return List.copyOf(links);
+    }
+
+    /** The url of each element of any ItemList (itemListElement[].url or .item.url / .item["@id"]). */
+    private static void collectListUrls(JsonNode node, Set<String> found) {
+        if (node == null) {
+            return;
+        }
+        if (texts(node.path("@type")).contains("ItemList")) {
+            for (var element : node.path("itemListElement")) {
+                var url = element.path("url").asString("");
+                if (url.isBlank()) url = element.path("item").path("url").asString("");
+                if (url.isBlank()) url = element.path("item").path("@id").asString("");
+                if (url.isBlank() && element.path("item").isString()) url = element.path("item").asString("");
+                if (!url.isBlank()) found.add(url);
+            }
+            return;
+        }
+        for (var child : node.values()) {
+            collectListUrls(child, found);
+        }
+    }
+
+    private static void collectRecipes(JsonNode node, List<JsonNode> found) {
+        if (node == null) {
+            return;
+        }
+        if (texts(node.path("@type")).contains("Recipe")) {
+            found.add(node);
+            return;
+        }
+        for (var child : node.values()) {
+            collectRecipes(child, found);
+        }
     }
 
     private static JsonNode read(String json) {
