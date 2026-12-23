@@ -200,4 +200,17 @@ class DailySummaryServiceTest {
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }
+
+    @Test
+    @DisplayName("eaten: fiber is totaled like protein, with entries of unknown fiber counted as 0")
+    void fiberTotals() {
+        var withFiber = FoodLogEntry.builder().kcal(BigDecimal.valueOf(400)).fibreG(new BigDecimal("6.5")).complete(true).build();
+        var unknown = FoodLogEntry.builder().kcal(BigDecimal.valueOf(95)).complete(true).build();
+        var more = FoodLogEntry.builder().kcal(BigDecimal.valueOf(300)).fibreG(new BigDecimal("4.0")).complete(true).build();
+
+        var eaten = DailySummaryService.eaten(List.of(withFiber, unknown, more));
+
+        assertThat(eaten.fibreG()).isEqualByComparingTo("10.5");
+        assertThat(eaten.kcal()).isEqualTo(795);
+    }
 }
